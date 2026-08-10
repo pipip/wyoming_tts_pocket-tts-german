@@ -161,6 +161,17 @@ class PocketTtsEventHandler(AsyncEventHandler):
                 )
                 self._audio_started = True
 
+                # Give the player something to swallow while it ramps up, so the
+                # first consonant survives. Only once per response, not per
+                # sentence, or streaming answers would gain pauses.
+                lead = self.engine.leading_silence()
+                if lead:
+                    await self.write_event(
+                        AudioChunk(
+                            rate=rate, width=SAMPLE_WIDTH, channels=CHANNELS, audio=lead
+                        ).event()
+                    )
+
             await self.write_event(
                 AudioChunk(rate=rate, width=SAMPLE_WIDTH, channels=CHANNELS, audio=pcm).event()
             )

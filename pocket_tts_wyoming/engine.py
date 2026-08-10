@@ -37,19 +37,32 @@ def available_languages() -> list[str]:
     return sorted(p.stem for p in CONFIGS_DIR.glob("*.yaml"))
 
 
+# Level above which the soft knee starts bending peaks instead of cutting them.
+SOFT_CLIP_KNEE = 0.8
+
+
 def to_pcm(chunk: torch.Tensor, gain: float = 1.0) -> tuple[bytes, int]:
     """Float32 audio in [-1, 1] to little-endian 16 bit PCM, with optional gain.
 
-    Returns the samples and how many of them had to be clipped, so a gain set too
-    high can be reported rather than just sounding bad.
+    Peaks vary by more than 10 dB between generations of the same sentence, so a
+    gain that is fine most of the time will occasionally overshoot. Everything
+    below the knee passes through untouched and louder peaks are bent smoothly
+    rather than chopped flat, which would rasp. Returns the sample bytes and how
+    many samples needed that treatment.
     """
     samples = chunk.detach().to(torch.float32).flatten()
     if gain != 1.0:
         samples = samples * gain
 
-    clipped = int(torch.count_nonzero(samples.abs() > 1.0)) if gain > 1.0 else 0
-    samples = samples.clamp(-1.0, 1.0)
-    return (samples * 32767.0).to(torch.int16).numpy().tobytes(), clipped
+    over = samples.abs() > SOFT_CLIP_KNEE
+    clipped = int(torch.count_nonzero(over))
+    if clipped:
+        headroom = 1.0 - SOFT_CLIP_KNEE
+        excess = (samples.abs() - SOFT_CLIP_KNEE).clamp(min=0.0)
+        bent = SOFT_CLIP_KNEE + headroom * torch.tanh(excess / headroom)
+        samples = torch.where(over, torch.sign(samples) * bent, samples)
+
+    return (samples.clamp(-1.0, 1.0) * 32767.0).to(torch.int16).numpy().tobytes(), clipped
 
 
 class EngineError(Exception):
@@ -322,14 +335,25 @@ class TtsEngine:
     # synthesis
     # ------------------------------------------------------------------
 
+    def _silence(self, milliseconds: int) -> bytes:
+        samples = int(self.sample_rate * max(0, milliseconds) / 1000)
+        return bytes(samples * SAMPLE_WIDTH * CHANNELS)
+
+    def leading_silence(self) -> bytes:
+        """Padding for the start of a response.
+
+        Short sentences begin at full amplitude on the very first sample, so a
+        player that ramps up eats the opening consonant instead.
+        """
+        return self._silence(self.settings.leading_silence_ms)
+
     def trailing_silence(self) -> bytes:
         """Padding for the end of a response.
 
         Players routinely swallow the last few milliseconds; pocket-tts' own CLI
         appends silence for the same reason.
         """
-        samples = int(self.sample_rate * self.settings.trailing_silence_ms / 1000)
-        return bytes(samples * SAMPLE_WIDTH * CHANNELS)
+        return self._silence(self.settings.trailing_silence_ms)
 
     def prepare_text(self, text: str) -> str:
         cleaned = " ".join(text.strip().split())
@@ -389,9 +413,10 @@ class TtsEngine:
                 yield pcm
         finally:
             stop.set()
-            if clipped and samples and clipped / samples > 0.001:
+            if clipped and samples and clipped / samples > 0.02:
                 _LOGGER.warning(
-                    "Volume %.1fx clipped %.1f%% of the samples - lower it to avoid distortion",
+                    "Volume %.1fx pushed %.1f%% of the samples into the limiter - "
+                    "lower it if the result sounds harsh",
                     gain,
                     100 * clipped / samples,
                 )

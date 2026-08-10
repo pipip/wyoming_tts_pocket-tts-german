@@ -233,6 +233,7 @@ def create_app(engine: TtsEngine, runtime: Runtime, on_settings_change) -> FastA
 
         async def body() -> AsyncIterator[bytes]:
             yield streaming_wav_header(engine.sample_rate)
+            yield engine.leading_silence()
             try:
                 async for chunk in engine.stream(text, resolved):
                     yield chunk
@@ -282,6 +283,7 @@ def _validate_settings(changes: dict[str, Any]) -> None:
     _numeric(changes, "lsd_decode_steps", int, 1, 16)
     _numeric(changes, "torch_threads", int, 0, 32)
     _numeric(changes, "frames_after_eos", int, 0, 12)
+    _numeric(changes, "leading_silence_ms", int, 0, 2000)
     _numeric(changes, "trailing_silence_ms", int, 0, 2000)
     _numeric(changes, "volume", float, 0.1, 8.0)
     if changes.get("temperature") is not None:

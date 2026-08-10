@@ -102,8 +102,10 @@ class Settings:
     # rescue a clipped word, and past ~8 frames the model invents noise, so it is
     # a knob rather than a default.
     frames_after_eos: int = field(default_factory=lambda: _env_int("PTTS_FRAMES_AFTER_EOS", 0))
-    # Padding so players do not swallow the last moment of speech - the usual
-    # cause of a response that seems to stop inside its final word.
+    # Padding so players do not swallow the first or last moment of speech.
+    # Short sentences start at full energy on sample zero, so without a lead-in
+    # the opening consonant is what the player's ramp-up eats.
+    leading_silence_ms: int = field(default_factory=lambda: _env_int("PTTS_LEADING_SILENCE_MS", 150))
     trailing_silence_ms: int = field(default_factory=lambda: _env_int("PTTS_TRAILING_SILENCE_MS", 300))
     # Output gain. The model leaves a lot of headroom and its voices differ by
     # more than 10 dB, so this is the knob for evening them out.
@@ -130,6 +132,7 @@ class Settings:
         "temperature": "PTTS_TEMPERATURE",
         "lsd_decode_steps": "PTTS_LSD_DECODE_STEPS",
         "frames_after_eos": "PTTS_FRAMES_AFTER_EOS",
+        "leading_silence_ms": "PTTS_LEADING_SILENCE_MS",
         "trailing_silence_ms": "PTTS_TRAILING_SILENCE_MS",
         "volume": "PTTS_VOLUME",
         "workers": "PTTS_WORKERS",
