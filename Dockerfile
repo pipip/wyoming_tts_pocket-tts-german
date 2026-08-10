@@ -2,6 +2,7 @@ FROM python:3.12-slim
 
 LABEL org.opencontainers.image.title="pocket-tts-wyoming" \
       org.opencontainers.image.description="Kyutai Pocket TTS as a Wyoming service for Home Assistant, with a web based voice manager" \
+      org.opencontainers.image.source="https://github.com/bejak1999/pocket-tts-wyoming" \
       org.opencontainers.image.licenses="MIT"
 
 ENV PYTHONUNBUFFERED=1 \
