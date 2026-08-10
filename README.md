@@ -325,11 +325,26 @@ loaded — and that rebuild needs the **cloning model**. If `HF_TOKEN` is missin
 for the new model were never downloaded, the rebuild fails: built-in voices keep working while
 every cloned voice goes quiet.
 
-Since v1.2.0 this is reported instead of failing silently — the voice is marked *unavailable*
-with the reason, the API answers `409`, and Home Assistant receives an error event.
+Since v1.3.0 this is reported instead of failing silently — the voice is marked *unavailable*
+with the reason, the API answers `409`, and Home Assistant shows the actual message.
 
 **Fix:** set `HF_TOKEN` on the container and restart, or switch back to the model the voice was
 already prepared for. Which models a voice is ready for is listed on the Voices tab.
+
+> [!IMPORTANT]
+> `HF_TOKEN` is the one setting that **cannot** be changed in the web UI — it is read from the
+> environment only, so it has to be in your compose file or TrueNAS app config.
+</details>
+
+<details>
+<summary><b>Home Assistant only says “Error playing audio”</b></summary>
+
+That is what Home Assistant reports when it receives an empty audio stream, and it hides the
+real cause. Up to v1.2.0 a failed synthesis announced an empty stream before sending the error,
+so every failure looked like this.
+
+From v1.3.0 the error event is sent first and no empty stream is announced, so Home Assistant
+shows the actual reason. If you are on an older version, `docker logs pocket-tts` has it.
 </details>
 
 <details>

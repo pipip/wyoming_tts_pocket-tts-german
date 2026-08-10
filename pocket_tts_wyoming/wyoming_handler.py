@@ -128,13 +128,21 @@ class PocketTtsEventHandler(AsyncEventHandler):
                 return True
         except Exception as err:
             _LOGGER.exception("Synthesis failed")
-            # Close the audio stream first so the client is in a defined state,
-            # then report the failure as the last event of this exchange.
-            await self._finish_audio()
+
+            # The error has to be the first thing the client reads: Home Assistant
+            # stops at the first terminator (audio-stop or synthesize-stopped) and
+            # would report the empty result as "Error playing audio" instead of
+            # showing why synthesis failed. Never announce audio that never came.
+            await self.write_event(Error(text=str(err), code=err.__class__.__name__).event())
+
+            if self._audio_started:
+                await self.write_event(AudioStop().event())
+                self._audio_started = False
+
             if self._is_streaming:
                 await self.write_event(SynthesizeStopped().event())
                 self._is_streaming = False
-            await self.write_event(Error(text=str(err), code=err.__class__.__name__).event())
+
             return True
 
         return True
