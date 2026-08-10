@@ -1,0 +1,10 @@
+.git
+.github
+**/__pycache__
+**/*.pyc
+data
+scripts
+docs
+*.md
+!README.md
+docker-compose*.yml

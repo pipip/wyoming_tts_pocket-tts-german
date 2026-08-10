@@ -1,0 +1,33 @@
+# TrueNAS SCALE 25.10+ — Apps > Discover Apps > Custom App > ⋮ > Install via YAML
+#
+# Before installing:
+#   1. Create a dataset for the app data, e.g. /mnt/tank/apps/pocket-tts
+#      (it holds the downloaded model, your cloned voices and settings.json).
+#   2. Replace bejak1999 below with the account the image was pushed to.
+#   3. Put your Hugging Face token into HF_TOKEN if you want voice cloning.
+name: pocket-tts
+
+services:
+  pocket-tts:
+    image: ghcr.io/bejak1999/pocket-tts-wyoming:latest
+    container_name: pocket-tts
+    restart: unless-stopped
+    ports:
+      - "10200:10200"   # Wyoming — add this port in Home Assistant
+      - "8080:8080"     # Web UI — http://<truenas-ip>:8080
+    environment:
+      TZ: Europe/Berlin
+      PTTS_LANGUAGE: german          # german | german_24l (larger, slower, better)
+      PTTS_LANGUAGE_TAG: de-DE
+      PTTS_DEFAULT_VOICE: juergen
+      PTTS_WORKERS: "1"              # raise for parallel requests (~0.5 GB RAM each)
+      PTTS_QUANTIZE: "false"         # int8: less RAM, faster, marginal quality cost
+      HF_TOKEN: ""                   # needed for voice cloning
+    volumes:
+      - /mnt/tank/apps/pocket-tts:/data
+    deploy:
+      resources:
+        limits:
+          # pocket-tts uses ~2 cores per instance; leave headroom for the NAS itself.
+          cpus: "4"
+          memory: 4G

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket TTS · Home Assistant</title>
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗣️</text></svg>">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Pocket TTS</h1>
+    <span class="subtitle">Wyoming text-to-speech for Home Assistant</span>
+  </div>
+  <div id="status-pills" class="pills"></div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="speak">Speak</button>
+  <button class="tab" data-tab="voices">Voices</button>
+  <button class="tab" data-tab="settings">Settings</button>
+  <button class="tab" data-tab="help">Home Assistant</button>
+</nav>
+
+<main>
+  <!-- ------------------------------------------------ Speak -->
+  <section id="tab-speak" class="panel active">
+    <div class="card">
+      <label for="text">Text</label>
+      <textarea id="text" rows="4" placeholder="Enter text …"></textarea>
+      <div class="row">
+        <div class="field">
+          <label for="speak-voice">Voice</label>
+          <select id="speak-voice"></select>
+        </div>
+        <button id="speak-btn" class="primary">Speak</button>
+      </div>
+      <p id="speak-info" class="hint"></p>
+      <audio id="player" controls hidden></audio>
+      <a id="download" class="link" hidden download="pocket-tts.wav">Download WAV</a>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------ Voices -->
+  <section id="tab-voices" class="panel">
+    <div class="card">
+      <h2>Clone a new voice</h2>
+      <p class="hint">
+        5–30&nbsp;seconds of clean speech is enough. Record directly or upload a file — the
+        audio is converted to 24&nbsp;kHz mono WAV in your browser and trimmed to
+        30&nbsp;seconds. Use a sample in the same language as the model; the accent of the
+        sample carries over.
+      </p>
+      <div class="row">
+        <div class="field grow">
+          <label for="voice-name">Name</label>
+          <input id="voice-name" type="text" placeholder="e.g. Benni" maxlength="48">
+        </div>
+        <div class="field grow">
+          <label for="voice-desc">Description (optional)</label>
+          <input id="voice-desc" type="text" placeholder="e.g. calm, male">
+        </div>
+      </div>
+      <div class="row">
+        <button id="record-btn">● Record</button>
+        <label class="filebtn">
+          Choose file <input id="voice-file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a" hidden>
+        </label>
+        <span id="sample-info" class="hint grow"></span>
+        <button id="clone-btn" class="primary" disabled>Create voice</button>
+      </div>
+      <audio id="sample-player" controls hidden></audio>
+      <p id="clone-info" class="hint"></p>
+    </div>
+
+    <div class="card">
+      <h2>Available voices</h2>
+      <div class="row">
+        <input id="voice-filter" type="search" placeholder="Filter …" class="grow">
+        <label class="check"><input id="only-custom" type="checkbox"> own voices only</label>
+      </div>
+      <div id="voice-list" class="voice-list"></div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------ Settings -->
+  <section id="tab-settings" class="panel">
+    <div class="card">
+      <h2>Model</h2>
+      <p class="hint">Changing a model option reloads the model, which takes a few seconds.</p>
+      <div class="row">
+        <div class="field grow">
+          <label for="set-language">Language model</label>
+          <select id="set-language"></select>
+        </div>
+        <div class="field grow">
+          <label for="set-language-tag">Language tag for Home Assistant</label>
+          <input id="set-language-tag" type="text" placeholder="de-DE">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="set-workers">Parallel instances</label>
+          <input id="set-workers" type="number" min="1" max="8">
+        </div>
+        <div class="field">
+          <label for="set-threads">Torch threads (0 = default)</label>
+          <input id="set-threads" type="number" min="0" max="32">
+        </div>
+        <label class="check"><input id="set-quantize" type="checkbox"> int8 quantization</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Speech quality</h2>
+      <div class="row">
+        <div class="field">
+          <label for="set-temperature">Temperature (empty = model default)</label>
+          <input id="set-temperature" type="number" step="0.05" min="0.05" max="2">
+        </div>
+        <div class="field">
+          <label for="set-steps">Decode steps</label>
+          <input id="set-steps" type="number" min="1" max="16">
+        </div>
+        <div class="field">
+          <label for="set-punctuation">Append punctuation</label>
+          <input id="set-punctuation" type="text" maxlength="8" placeholder=".?!">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field grow">
+          <label for="set-default-voice">Default voice</label>
+          <select id="set-default-voice"></select>
+        </div>
+        <label class="check"><input id="set-streaming" type="checkbox"> Stream to Home Assistant</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Voices visible in Home Assistant</h2>
+      <p class="hint">Your own voices are always visible. With nothing selected, every built-in voice is offered.</p>
+      <div id="exposed-list" class="chips"></div>
+    </div>
+
+    <div class="row">
+      <button id="save-settings" class="primary">Save</button>
+      <span id="settings-info" class="hint"></span>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------ Help -->
+  <section id="tab-help" class="panel">
+    <div class="card">
+      <h2>Adding this to Home Assistant</h2>
+      <ol>
+        <li>In Home Assistant: <em>Settings → Devices &amp; Services → Add Integration → Wyoming Protocol</em>.</li>
+        <li>Host: the IP of your server, port: <code id="help-port">10200</code>.</li>
+        <li>Then under <em>Settings → Voice assistants</em> set the pipeline's text-to-speech to
+            <strong>pocket-tts</strong> and pick a voice.</li>
+      </ol>
+      <p class="hint">
+        New voices show up in Home Assistant once the Wyoming integration is reloaded
+        (Integration → ⋮ → Reload).
+      </p>
+      <h2>Voice cloning</h2>
+      <p class="hint">
+        The cloning model is gated on Hugging Face. Accept
+        <a href="https://huggingface.co/kyutai/pocket-tts" target="_blank" rel="noopener">the terms</a>
+        once, create a token and pass it to the container as <code>HF_TOKEN</code>. Without a
+        token only the built-in voices are available.
+      </p>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Local build & test (Docker Desktop, Linux, ...).
+# For TrueNAS use truenas/pocket-tts.yaml instead.
+name: pocket-tts
+
+services:
+  pocket-tts:
+    build: .
+    image: pocket-tts-wyoming:dev
+    container_name: pocket-tts
+    restart: unless-stopped
+    ports:
+      - "10200:10200"   # Wyoming (Home Assistant)
+      - "8080:8080"     # Web UI
+    environment:
+      PTTS_LANGUAGE: german
+      PTTS_LANGUAGE_TAG: de-DE
+      PTTS_DEFAULT_VOICE: juergen
+      # Required for voice cloning; create at https://huggingface.co/settings/tokens
+      # after accepting the terms at https://huggingface.co/kyutai/pocket-tts
+      HF_TOKEN: ${HF_TOKEN:-}
+      TZ: Europe/Berlin
+    volumes:
+      - ./data:/data
