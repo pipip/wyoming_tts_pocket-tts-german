@@ -102,6 +102,22 @@ class Settings:
         default_factory=lambda: _env_list_or_none("PTTS_PRELOAD_VOICES")
     )
 
+    # Environment variable behind each setting, for the override warning below.
+    ENV_NAMES = {
+        "language": "PTTS_LANGUAGE",
+        "language_tag": "PTTS_LANGUAGE_TAG",
+        "default_voice": "PTTS_DEFAULT_VOICE",
+        "quantize": "PTTS_QUANTIZE",
+        "temperature": "PTTS_TEMPERATURE",
+        "lsd_decode_steps": "PTTS_LSD_DECODE_STEPS",
+        "workers": "PTTS_WORKERS",
+        "torch_threads": "PTTS_TORCH_THREADS",
+        "auto_punctuation": "PTTS_AUTO_PUNCTUATION",
+        "streaming": "PTTS_STREAMING",
+        "exposed_builtin_voices": "PTTS_BUILTIN_VOICES",
+        "preload_voices": "PTTS_PRELOAD_VOICES",
+    }
+
     @classmethod
     def load(cls, path: Path) -> "Settings":
         """Environment defaults, overridden by anything stored on disk."""
@@ -115,12 +131,26 @@ class Settings:
             _LOGGER.warning("Could not read %s (%s), using defaults", path, err)
             return settings
 
-        known = {f for f in asdict(settings)}
+        defaults = asdict(settings)
+        overridden = []
         for key, value in stored.items():
-            if key in known:
-                setattr(settings, key, value)
-            else:
+            if key not in defaults:
                 _LOGGER.debug("Ignoring unknown setting %s", key)
+                continue
+            env_name = cls.ENV_NAMES.get(key)
+            if value != defaults[key] and env_name and os.environ.get(env_name, "").strip():
+                overridden.append(f"{env_name}={os.environ[env_name]} -> {key}={value!r}")
+            setattr(settings, key, value)
+
+        if overridden:
+            # A recurring surprise: someone edits the compose file, restarts, and
+            # nothing changes because the web UI already wrote that setting.
+            _LOGGER.warning(
+                "%s overrides these environment variables (change them in the web UI, "
+                "or delete the file to go back to the environment): %s",
+                path,
+                "; ".join(overridden),
+            )
 
         return settings
 

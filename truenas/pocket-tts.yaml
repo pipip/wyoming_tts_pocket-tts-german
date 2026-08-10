@@ -10,6 +10,9 @@ name: pocket-tts
 services:
   pocket-tts:
     image: ghcr.io/bejak1999/pocket-tts-wyoming:latest
+    # Without this, redeploying keeps whatever copy of :latest is already on the
+    # NAS - TrueNAS does not reliably notice that a floating tag moved.
+    pull_policy: always
     container_name: pocket-tts
     restart: unless-stopped
     ports:

@@ -224,6 +224,29 @@ class TtsEngine:
                 infos.append(info)
         return infos
 
+    def resolve_voice(self, voice_name: str | None) -> str:
+        """The voice that will actually be spoken with."""
+        voice = voice_name or self.default_voice()
+        if self.registry.get(voice, self.settings.language) is None:
+            # Home Assistant may still hold the name of a deleted voice; speaking
+            # with the default one beats failing the whole pipeline.
+            fallback = self.default_voice()
+            _LOGGER.warning("Unknown voice '%s', falling back to '%s'", voice, fallback)
+            voice = fallback
+        return voice
+
+    def usable(self, info: VoiceInfo) -> tuple[bool, str | None]:
+        """Whether a voice can be spoken with right now, and why not."""
+        language = self.settings.language
+        if info.kind == "builtin" or language in info.languages:
+            return True, None
+        if not self.has_voice_cloning:
+            return False, (
+                f"Not prepared for model '{language}'. Rebuilding it from the "
+                f"recording needs the voice cloning model - set HF_TOKEN."
+            )
+        return True, None
+
     async def ensure_state(self, voice_name: str) -> None:
         """Make sure the voice can be used, building its state if necessary."""
         await asyncio.get_running_loop().run_in_executor(None, self._state_for, voice_name)
@@ -241,6 +264,19 @@ class TtsEngine:
         conditioning = self.registry.conditioning_for(voice_name, language)
         if isinstance(conditioning, Path) and not conditioning.exists():
             raise VoiceError(f"Source audio for voice '{voice_name}' is missing.")
+
+        if isinstance(conditioning, Path) and conditioning.suffix != ".safetensors":
+            # Rebuilding a clone from its recording needs the gated cloning model.
+            # Without it pocket-tts would raise deep inside generation, where the
+            # error can no longer reach the client.
+            if not self.has_voice_cloning:
+                raise VoiceError(
+                    f"Voice '{voice_name}' has no prepared state for model "
+                    f"'{language}' yet, and rebuilding it needs the voice cloning "
+                    f"model. Set HF_TOKEN (after accepting the terms at "
+                    f"https://huggingface.co/kyutai/pocket-tts) and restart, or "
+                    f"switch back to a model this voice was already prepared for."
+                )
 
         with self._borrow() as model:
             _LOGGER.info("Building state for voice '%s' from %s", voice_name, conditioning)
@@ -293,14 +329,7 @@ class TtsEngine:
         if not prepared:
             return
 
-        voice = voice_name or self.default_voice()
-        if self.registry.get(voice, self.settings.language) is None:
-            # Home Assistant may still hold the name of a deleted voice; speaking
-            # with the default one beats failing the whole pipeline.
-            fallback = self.default_voice()
-            _LOGGER.warning("Unknown voice '%s', falling back to '%s'", voice, fallback)
-            voice = fallback
-
+        voice = self.resolve_voice(voice_name)
         loop = asyncio.get_running_loop()
         queue: asyncio.Queue = asyncio.Queue()
         stop = threading.Event()

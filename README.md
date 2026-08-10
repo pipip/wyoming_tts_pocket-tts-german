@@ -171,7 +171,9 @@ the source format never matters.
 ## ⚙️ Configuration
 
 Everything is optional. Changes made in the web UI are written to `/data/settings.json` and
-take precedence over the environment variables.
+**take precedence over the environment variables** — so once you have changed a value in the
+browser, editing the compose file no longer moves it. The container logs which variables are
+being overridden at startup; delete `settings.json` to go back to the environment.
 
 ### Model
 
@@ -313,6 +315,41 @@ accepted with that account. The token is valid but unauthorized until you accept
 Port `10200` must be reachable from Home Assistant. The Wyoming integration is added by hand
 with IP and port — there is no autodiscovery. Test it with
 `python scripts/check-wyoming.py <ip> 10200`.
+</details>
+
+<details>
+<summary><b>A cloned voice went silent after I switched the model</b></summary>
+
+A cloned voice is stored as its recording and gets a fresh state built for whichever model is
+loaded — and that rebuild needs the **cloning model**. If `HF_TOKEN` is missing or its weights
+for the new model were never downloaded, the rebuild fails: built-in voices keep working while
+every cloned voice goes quiet.
+
+Since v1.2.0 this is reported instead of failing silently — the voice is marked *unavailable*
+with the reason, the API answers `409`, and Home Assistant receives an error event.
+
+**Fix:** set `HF_TOKEN` on the container and restart, or switch back to the model the voice was
+already prepared for. Which models a voice is ready for is listed on the Voices tab.
+</details>
+
+<details>
+<summary><b>Changing an environment variable has no effect</b></summary>
+
+Anything you save in the web UI is written to `/data/settings.json`, which takes precedence
+over the environment. Editing `PTTS_LANGUAGE` in your compose file then appears to do nothing.
+
+The container logs exactly which variables are being overridden at startup. Either change the
+value in the web UI, or delete `/data/settings.json` to fall back to the environment.
+</details>
+
+<details>
+<summary><b>TrueNAS does not offer an update</b></summary>
+
+TrueNAS does not reliably notice that a floating tag like `:latest` has moved. The app YAML
+therefore sets `pull_policy: always`, so *Edit → Save* redeploys with a fresh pull.
+
+Alternatively pin an explicit version (`:1.2.0`) and bump it when you want to update — that
+also gives you a way back if a release misbehaves.
 </details>
 
 <details>

@@ -123,11 +123,13 @@ function renderVoiceList() {
       const badges = [`<span class="badge ${v.kind}">${v.kind === "custom" ? "own" : "built-in"}</span>`];
       if (v.name === state.defaultVoice) badges.push(`<span class="badge default">default</span>`);
       if (!v.exposed) badges.push(`<span class="badge">hidden from HA</span>`);
+      if (v.usable === false) badges.push(`<span class="badge blocked">unavailable</span>`);
 
       const meta = [];
       if (v.description) meta.push(escapeHtml(v.description));
       if (v.created) meta.push(new Date(v.created * 1000).toLocaleDateString());
-      if (v.kind === "custom" && !v.ready) meta.push("prepared on first use");
+      if (v.blocked_reason) meta.push(escapeHtml(v.blocked_reason));
+      else if (v.kind === "custom" && !v.ready) meta.push("prepared on first use");
 
       return `<div class="voice" data-name="${escapeHtml(v.name)}">
         <div>
@@ -478,6 +480,7 @@ $("save-settings").addEventListener("click", async () => {
       : "Saved.";
     await refreshStatus();
     await refreshVoices();
+    if (result.warning) toast(result.warning, true);
   } catch (err) {
     $("settings-info").textContent = "";
     toast(err.message, true);

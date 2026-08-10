@@ -92,7 +92,25 @@ def create_app(engine: TtsEngine, runtime: Runtime, on_settings_change) -> FastA
             raise HTTPException(status_code=400, detail=str(err)) from err
 
         result = await on_settings_change(changed)
-        return {"settings": engine.settings.as_dict(), "changed": sorted(changed), **result}
+
+        # A model switch rebuilds cloned voices from their recordings, which is
+        # impossible without the cloning model. Say so instead of letting the
+        # user discover it the next time Home Assistant speaks.
+        blocked = [info.name for info in engine.registry.custom_infos() if not engine.usable(info)[0]]
+        warning = None
+        if blocked:
+            warning = (
+                f"These cloned voices cannot be used with '{engine.settings.language}': "
+                f"{', '.join(blocked)}. Rebuilding them needs the voice cloning model - "
+                f"set HF_TOKEN, or switch back to the previous model."
+            )
+
+        return {
+            "settings": engine.settings.as_dict(),
+            "changed": sorted(changed),
+            "warning": warning,
+            **result,
+        }
 
     # ------------------------------------------------------------------
     # voices
@@ -104,9 +122,12 @@ def create_app(engine: TtsEngine, runtime: Runtime, on_settings_change) -> FastA
         exposed = {info.name for info in engine.exposed_voices()}
         voices = []
         for info in engine.registry.all_infos(settings.language):
+            usable, reason = engine.usable(info)
             entry = info.to_dict()
             entry["exposed"] = info.name in exposed
             entry["ready"] = info.kind == "builtin" or settings.language in info.languages
+            entry["usable"] = usable
+            entry["blocked_reason"] = reason
             voices.append(entry)
 
         return {"voices": voices, "default": engine.default_voice()}
@@ -198,10 +219,22 @@ def create_app(engine: TtsEngine, runtime: Runtime, on_settings_change) -> FastA
         if not engine.ready:
             raise HTTPException(status_code=503, detail="The model is still loading.")
 
+        # Prepare the voice before the response starts. Once the WAV header is on
+        # the wire the status code is fixed, and a failure would reach the browser
+        # as silence instead of a message.
+        resolved = engine.resolve_voice(voice)
+        try:
+            await engine.ensure_state(resolved)
+        except (EngineError, VoiceError) as err:
+            raise HTTPException(status_code=409, detail=str(err)) from err
+        except Exception as err:
+            _LOGGER.exception("Preparing voice '%s' failed", resolved)
+            raise HTTPException(status_code=500, detail=str(err)) from err
+
         async def body() -> AsyncIterator[bytes]:
             yield streaming_wav_header(engine.sample_rate)
             try:
-                async for chunk in engine.stream(text, voice):
+                async for chunk in engine.stream(text, resolved):
                     yield chunk
             except (EngineError, VoiceError) as err:
                 _LOGGER.error("Synthesis failed: %s", err)
