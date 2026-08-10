@@ -25,7 +25,7 @@ import shutil
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from huggingface_hub import HfApi
 from pocket_tts.utils.utils import _ORIGINS_OF_PREDEFINED_VOICES, get_predefined_voice
@@ -151,9 +151,6 @@ class VoiceRegistry:
                 infos.append(info)
         return infos
 
-    def custom_names(self) -> list[str]:
-        return [info.name for info in self.custom_infos()]
-
     def get(self, name: str, language: str) -> VoiceInfo | None:
         directory = self.voices_dir / name
         if (directory / "voice.json").exists():
@@ -230,6 +227,7 @@ class VoiceRegistry:
         audio: bytes,
         filename: str,
         description: str | None = None,
+        language: str | None = None,
     ) -> VoiceInfo:
         """Store the source audio for a new cloned voice.
 
@@ -240,6 +238,10 @@ class VoiceRegistry:
             raise VoiceError("The name contains no usable characters.")
         if (self.voices_dir / slug).exists():
             raise VoiceError(f"A voice named '{slug}' already exists.")
+        if language is not None and slug in self.builtin_names(language):
+            # Two voices with the same name would show up twice in Home Assistant
+            # and the custom one would silently shadow the built-in.
+            raise VoiceError(f"'{slug}' is the name of a built-in voice. Pick another one.")
         if not audio:
             raise VoiceError("The audio file is empty.")
         if len(audio) > MAX_SOURCE_BYTES:
@@ -298,13 +300,3 @@ class VoiceRegistry:
         if not (directory / "voice.json").exists():
             raise VoiceError(f"'{name}' is a built-in voice and cannot be deleted.")
         shutil.rmtree(directory)
-
-    def drop_states(self, languages: Iterable[str] | None = None) -> None:
-        """Delete cached states, e.g. after a pocket-tts upgrade."""
-        for directory in self.custom_dirs():
-            states = directory / "states"
-            if not states.exists():
-                continue
-            for state_file in states.glob("*.safetensors"):
-                if languages is None or state_file.stem in languages:
-                    state_file.unlink(missing_ok=True)

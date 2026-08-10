@@ -9,11 +9,9 @@ simply take turns.
 from __future__ import annotations
 
 import asyncio
-import io
 import logging
 import threading
 import time
-import wave
 from collections import OrderedDict
 from contextlib import contextmanager
 from pathlib import Path
@@ -45,16 +43,6 @@ def to_pcm(chunk: torch.Tensor) -> bytes:
     return (samples * 32767.0).to(torch.int16).numpy().tobytes()
 
 
-def wrap_wav(pcm: bytes, sample_rate: int) -> bytes:
-    buffer = io.BytesIO()
-    with wave.open(buffer, "wb") as writer:
-        writer.setnchannels(CHANNELS)
-        writer.setsampwidth(SAMPLE_WIDTH)
-        writer.setframerate(sample_rate)
-        writer.writeframes(pcm)
-    return buffer.getvalue()
-
-
 class EngineError(Exception):
     pass
 
@@ -72,6 +60,7 @@ class TtsEngine:
         self._loading = False
         self._load_error: str | None = None
         self._last_rtf: float | None = None
+        self._model_default_temp: float = 0.7
 
     # ------------------------------------------------------------------
     # lifecycle
@@ -112,6 +101,9 @@ class TtsEngine:
             raise EngineError(str(err)) from err
 
         self._models = models
+        if settings.temperature is None:
+            # Remember what the config recommends so the UI can go back to it.
+            self._model_default_temp = float(models[0].temp)
         self._pool = Queue()
         for model in models:
             self._pool.put(model)
@@ -193,9 +185,19 @@ class TtsEngine:
     def apply_live_settings(self) -> None:
         """Push settings that do not need a reload onto the loaded models."""
         for model in self._models:
-            if self.settings.temperature is not None:
-                model.temp = self.settings.temperature
+            # Clearing the temperature restores the value the model config recommends.
+            model.temp = (
+                self.settings.temperature
+                if self.settings.temperature is not None
+                else self._model_default_temp
+            )
             model.lsd_decode_steps = self.settings.lsd_decode_steps
+
+    def invalidate_voice(self, voice_name: str) -> None:
+        """Forget cached states of a voice that was deleted or replaced."""
+        with self._states_lock:
+            for key in [k for k in self._states if k[1] == voice_name]:
+                del self._states[key]
 
     # ------------------------------------------------------------------
     # voices
@@ -345,12 +347,6 @@ class TtsEngine:
                     self._last_rtf or 0.0,
                 )
 
-    async def synthesize_wav(self, text: str, voice_name: str | None = None) -> bytes:
-        pcm = bytearray()
-        async for chunk in self.stream(text, voice_name):
-            pcm.extend(chunk)
-        return wrap_wav(bytes(pcm), self.sample_rate)
-
     # ------------------------------------------------------------------
     # introspection
     # ------------------------------------------------------------------
@@ -368,6 +364,7 @@ class TtsEngine:
             "default_voice": self.default_voice(),
             "workers": len(self._models),
             "quantize": self.settings.quantize,
+            "effective_temperature": float(self._models[0].temp) if self._models else None,
             "torch_threads": torch.get_num_threads(),
             "last_realtime_factor": self._last_rtf,
         }

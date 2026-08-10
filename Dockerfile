@@ -31,7 +31,9 @@ COPY pocket_tts_wyoming ./pocket_tts_wyoming
 VOLUME ["/data"]
 EXPOSE 10200 8080
 
+# Checks the Wyoming port, which is the service Home Assistant depends on and is
+# present even when the web UI is switched off.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=5 \
-    CMD curl -fsS http://127.0.0.1:${PTTS_WEB_PORT:-8080}/health || exit 1
+    CMD python -c "import os,socket; socket.create_connection(('127.0.0.1', int(os.environ.get('PTTS_WYOMING_PORT', '10200'))), 3).close()" || exit 1
 
 ENTRYPOINT ["python", "-m", "pocket_tts_wyoming"]

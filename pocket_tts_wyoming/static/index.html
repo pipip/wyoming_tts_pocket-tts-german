@@ -10,7 +10,7 @@
 <body>
 <header>
   <div class="brand">
-    <h1>Pocket TTS</h1>
+    <h1>🗣️ Pocket TTS</h1>
     <span class="subtitle">Wyoming text-to-speech for Home Assistant</span>
   </div>
   <div id="status-pills" class="pills"></div>
@@ -27,39 +27,48 @@
   <!-- ------------------------------------------------ Speak -->
   <section id="tab-speak" class="panel active">
     <div class="card">
+      <h2>Try it out</h2>
+      <p class="hint">
+        Whatever you generate here is exactly what Home Assistant would say — same model,
+        same voice, same settings. A good place to compare voices before picking one.
+      </p>
       <label for="text">Text</label>
       <textarea id="text" rows="4" placeholder="Enter text …"></textarea>
+      <p class="help">Long text is split into sentences automatically. Up to 5000 characters.</p>
       <div class="row">
         <div class="field">
           <label for="speak-voice">Voice</label>
           <select id="speak-voice"></select>
+          <p class="help">Only used for this preview — it does not change the default.</p>
         </div>
         <button id="speak-btn" class="primary">Speak</button>
       </div>
       <p id="speak-info" class="hint"></p>
       <audio id="player" controls hidden></audio>
-      <a id="download" class="link" hidden download="pocket-tts.wav">Download WAV</a>
+      <a id="download" class="link" hidden download="pocket-tts.wav">⬇️ Download WAV</a>
     </div>
   </section>
 
   <!-- ------------------------------------------------ Voices -->
   <section id="tab-voices" class="panel">
     <div class="card">
-      <h2>Clone a new voice</h2>
+      <h2>🎙️ Clone a new voice</h2>
       <p class="hint">
-        5–30&nbsp;seconds of clean speech is enough. Record directly or upload a file — the
-        audio is converted to 24&nbsp;kHz mono WAV in your browser and trimmed to
-        30&nbsp;seconds. Use a sample in the same language as the model; the accent of the
-        sample carries over.
+        5–30&nbsp;seconds of clean speech is enough. Record directly or upload a file — the audio
+        is converted to 24&nbsp;kHz mono WAV in your browser and trimmed to 30&nbsp;seconds. Use a
+        sample in the same language as the model: the accent of the sample carries over, so an
+        English recording with the German model produces German with an English accent.
       </p>
       <div class="row">
         <div class="field grow">
           <label for="voice-name">Name</label>
           <input id="voice-name" type="text" placeholder="e.g. Benni" maxlength="48">
+          <p class="help">Becomes the voice id Home Assistant stores, e.g. “Benni” → <code>benni</code>.</p>
         </div>
         <div class="field grow">
           <label for="voice-desc">Description (optional)</label>
           <input id="voice-desc" type="text" placeholder="e.g. calm, male">
+          <p class="help">Shown in the voice list here and in Home Assistant.</p>
         </div>
       </div>
       <div class="row">
@@ -70,12 +79,22 @@
         <span id="sample-info" class="hint grow"></span>
         <button id="clone-btn" class="primary" disabled>Create voice</button>
       </div>
+      <p class="help">
+        Recording needs HTTPS or localhost — that is a browser rule. Over
+        <code>http://&lt;server-ip&gt;</code> use the upload button instead; wav, mp3, flac, ogg
+        and m4a all work.
+      </p>
       <audio id="sample-player" controls hidden></audio>
       <p id="clone-info" class="hint"></p>
     </div>
 
     <div class="card">
       <h2>Available voices</h2>
+      <p class="hint">
+        <strong>Built-in</strong> voices ship with the model. <strong>Own</strong> voices were
+        cloned here and are stored as their source recording, so they survive a switch to a
+        different language model.
+      </p>
       <div class="row">
         <input id="voice-filter" type="search" placeholder="Filter …" class="grow">
         <label class="check"><input id="only-custom" type="checkbox"> own voices only</label>
@@ -87,64 +106,113 @@
   <!-- ------------------------------------------------ Settings -->
   <section id="tab-settings" class="panel">
     <div class="card">
-      <h2>Model</h2>
-      <p class="hint">Changing a model option reloads the model, which takes a few seconds.</p>
+      <h2>⚙️ Model</h2>
+      <p class="hint">These options reload the model, which takes a few seconds. Speech requests
+        during the reload keep using the old model, so nothing is interrupted.</p>
       <div class="row">
         <div class="field grow">
           <label for="set-language">Language model</label>
           <select id="set-language"></select>
+          <p class="help">
+            One model per language. Names ending in <code>_24l</code> are the large 24-layer
+            variants: clearly better quality, but several times slower — on a weak CPU possibly
+            slower than real time. Switching downloads the new model once (a few hundred MB).
+          </p>
         </div>
         <div class="field grow">
           <label for="set-language-tag">Language tag for Home Assistant</label>
           <input id="set-language-tag" type="text" placeholder="de-DE">
+          <p class="help">
+            What Home Assistant shows next to the voices and matches against its pipeline
+            language, e.g. <code>de-DE</code> or <code>en-GB</code>. It does not change how the
+            model speaks.
+          </p>
         </div>
       </div>
       <div class="row">
         <div class="field">
           <label for="set-workers">Parallel instances</label>
           <input id="set-workers" type="number" min="1" max="8">
+          <p class="help">
+            How many requests can be synthesized at once. Each instance is a full copy of the
+            model (~0.5 GB RAM, ~2 CPU cores). 1 is right for a single household; raise it only
+            if several satellites talk at the same time.
+          </p>
         </div>
         <div class="field">
-          <label for="set-threads">Torch threads (0 = default)</label>
+          <label for="set-threads">Torch threads</label>
           <input id="set-threads" type="number" min="0" max="32">
+          <p class="help">
+            0 keeps the pocket-tts default of one thread per instance, which is what the model
+            was tuned for. More threads rarely help and can make it slower.
+          </p>
         </div>
         <label class="check"><input id="set-quantize" type="checkbox"> int8 quantization</label>
       </div>
+      <p class="help">
+        int8 stores the transformer weights with 8 bits instead of 32: about half the memory and
+        roughly 20–25 % faster, with no audible quality loss in our tests. Worth having on a NAS.
+      </p>
     </div>
 
     <div class="card">
       <h2>Speech quality</h2>
       <div class="row">
         <div class="field">
-          <label for="set-temperature">Temperature (empty = model default)</label>
+          <label for="set-temperature">Temperature</label>
           <input id="set-temperature" type="number" step="0.05" min="0.05" max="2">
+          <p class="help">
+            How much the model varies its delivery. Leave empty to use the value the model
+            recommends. Lower is flatter and more predictable, higher is livelier but can
+            slur or mispronounce.
+          </p>
         </div>
         <div class="field">
           <label for="set-steps">Decode steps</label>
           <input id="set-steps" type="number" min="1" max="16">
+          <p class="help">
+            Refinement passes per audio frame. 1 is the distilled default and is what makes the
+            model fast; more steps cost proportionally more CPU for a small gain.
+          </p>
         </div>
         <div class="field">
           <label for="set-punctuation">Append punctuation</label>
           <input id="set-punctuation" type="text" maxlength="8" placeholder=".?!">
+          <p class="help">
+            Text without a final punctuation mark gets the first character of this list appended.
+            It stops sentences from trailing off. Clear the field to disable.
+          </p>
         </div>
       </div>
       <div class="row">
         <div class="field grow">
           <label for="set-default-voice">Default voice</label>
           <select id="set-default-voice"></select>
+          <p class="help">
+            Used when Home Assistant asks without naming a voice, and as the fallback when it
+            asks for a voice that no longer exists.
+          </p>
         </div>
         <label class="check"><input id="set-streaming" type="checkbox"> Stream to Home Assistant</label>
       </div>
+      <p class="help">
+        With streaming on, sentences are spoken as the assistant produces them instead of waiting
+        for the whole answer — noticeably snappier with an LLM in the pipeline. Turn it off only
+        if your Home Assistant version has trouble with streamed TTS.
+      </p>
     </div>
 
     <div class="card">
       <h2>Voices visible in Home Assistant</h2>
-      <p class="hint">Your own voices are always visible. With nothing selected, every built-in voice is offered.</p>
+      <p class="hint">
+        Your own voices are always offered. Ticking a subset here keeps the dropdown in Home
+        Assistant short; with everything ticked, all built-in voices are advertised.
+      </p>
       <div id="exposed-list" class="chips"></div>
     </div>
 
     <div class="row">
-      <button id="save-settings" class="primary">Save</button>
+      <button id="save-settings" class="primary">💾 Save</button>
       <span id="settings-info" class="hint"></span>
     </div>
   </section>
@@ -152,7 +220,7 @@
   <!-- ------------------------------------------------ Help -->
   <section id="tab-help" class="panel">
     <div class="card">
-      <h2>Adding this to Home Assistant</h2>
+      <h2>🏠 Adding this to Home Assistant</h2>
       <ol>
         <li>In Home Assistant: <em>Settings → Devices &amp; Services → Add Integration → Wyoming Protocol</em>.</li>
         <li>Host: the IP of your server, port: <code id="help-port">10200</code>.</li>
@@ -161,14 +229,31 @@
       </ol>
       <p class="hint">
         New voices show up in Home Assistant once the Wyoming integration is reloaded
-        (Integration → ⋮ → Reload).
+        (Integration → ⋮ → Reload). There is no autodiscovery — the integration is always added
+        by hand with IP and port.
       </p>
-      <h2>Voice cloning</h2>
+
+      <h2>🎛️ How the pieces fit together</h2>
+      <p class="hint">
+        This container runs two things off one loaded model: the Wyoming server on port
+        <code id="help-port-2">10200</code>, which is what Home Assistant talks to, and this web
+        UI. Everything you change here takes effect for Home Assistant too — they are not
+        separate configurations.
+      </p>
+
+      <h2>🔐 Voice cloning</h2>
       <p class="hint">
         The cloning model is gated on Hugging Face. Accept
         <a href="https://huggingface.co/kyutai/pocket-tts" target="_blank" rel="noopener">the terms</a>
-        once, create a token and pass it to the container as <code>HF_TOKEN</code>. Without a
-        token only the built-in voices are available.
+        once, create a read token and pass it to the container as <code>HF_TOKEN</code>. Without a
+        token the built-in voices still work — only cloning is unavailable.
+      </p>
+
+      <h2>💾 Where your data lives</h2>
+      <p class="hint">
+        Model weights, settings and cloned voices all live in the container's <code>/data</code>
+        volume. Backing up <code>/data/voices</code> is enough to keep your cloned voices; they
+        are stored as the original recording, so they can be rebuilt for any language model.
       </p>
     </div>
   </section>

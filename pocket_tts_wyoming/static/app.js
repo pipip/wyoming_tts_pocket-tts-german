@@ -78,7 +78,8 @@ async function refreshStatus() {
     .map(([text, cls]) => `<span class="pill ${cls}">${escapeHtml(text)}</span>`)
     .join("");
 
-  $("help-port").textContent = s.wyoming.port;
+  document.querySelectorAll("#help-port, #help-port-2")
+    .forEach((el) => { el.textContent = s.wyoming.port; });
 
   if ($("text").value.trim() === "" && s.sample_text) {
     $("text").value = s.sample_text;
@@ -430,6 +431,9 @@ async function loadSettings() {
   $("set-threads").value = data.settings.torch_threads;
   $("set-quantize").checked = data.settings.quantize;
   $("set-temperature").value = data.settings.temperature ?? "";
+  if (state.status && state.status.effective_temperature) {
+    $("set-temperature").placeholder = `model default: ${state.status.effective_temperature}`;
+  }
   $("set-steps").value = data.settings.lsd_decode_steps;
   $("set-punctuation").value = data.settings.auto_punctuation;
   $("set-streaming").checked = data.settings.streaming;

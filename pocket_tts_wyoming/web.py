@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from pocket_tts_wyoming.config import Runtime, Settings
 from pocket_tts_wyoming.engine import CHANNELS, SAMPLE_WIDTH, EngineError, TtsEngine, available_languages
-from pocket_tts_wyoming.voices import VoiceError
+from pocket_tts_wyoming.voices import VoiceError, slugify
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -128,20 +128,30 @@ def create_app(engine: TtsEngine, runtime: Runtime, on_settings_change) -> FastA
 
         audio = await file.read()
         try:
-            info = engine.registry.create(name, audio, file.filename or "voice.wav", description)
+            info = engine.registry.create(
+                name,
+                audio,
+                file.filename or "voice.wav",
+                description,
+                language=engine.settings.language,
+            )
         except VoiceError as err:
             raise HTTPException(status_code=400, detail=str(err)) from err
 
+        # A voice of the same name may have been deleted earlier in this process.
+        engine.invalidate_voice(info.name)
         try:
             info = await engine.clone(info)
         except Exception as err:
             engine.registry.delete(info.name)
+            engine.invalidate_voice(info.name)
             raise HTTPException(status_code=400, detail=f"The voice could not be created: {err}") from err
 
         return info.to_dict()
 
     @app.patch("/api/voices/{name}")
     async def patch_voice(name: str, changes: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        _check_voice_name(name)
         try:
             info = engine.registry.update(
                 name, changes.get("display_name"), changes.get("description")
@@ -152,11 +162,13 @@ def create_app(engine: TtsEngine, runtime: Runtime, on_settings_change) -> FastA
 
     @app.delete("/api/voices/{name}")
     async def delete_voice(name: str) -> dict[str, str]:
+        _check_voice_name(name)
         try:
             engine.registry.delete(name)
         except VoiceError as err:
             raise HTTPException(status_code=404, detail=str(err)) from err
 
+        engine.invalidate_voice(name)
         if engine.settings.default_voice == name:
             engine.settings.default_voice = ""
             engine.settings.save(runtime.settings_path)
@@ -165,6 +177,7 @@ def create_app(engine: TtsEngine, runtime: Runtime, on_settings_change) -> FastA
 
     @app.get("/api/voices/{name}/source")
     async def voice_source(name: str) -> FileResponse:
+        _check_voice_name(name)
         source = engine.registry.source_path(name)
         if source is None:
             raise HTTPException(status_code=404, detail="No source audio stored for this voice.")
@@ -204,20 +217,43 @@ def create_app(engine: TtsEngine, runtime: Runtime, on_settings_change) -> FastA
     return app
 
 
+def _check_voice_name(name: str) -> None:
+    """Reject anything that is not a plain voice id before it reaches the filesystem."""
+    if name != slugify(name):
+        raise HTTPException(status_code=400, detail=f"Invalid voice name: {name}")
+
+
+def _numeric(changes: dict[str, Any], key: str, cast, low, high) -> None:
+    """Validate a numeric setting and store it with the right type.
+
+    Values arrive as JSON, so a client can send "2" where 2 is meant; keeping the
+    string would break arithmetic on it later.
+    """
+    if key not in changes:
+        return
+    try:
+        value = cast(changes[key])
+    except (TypeError, ValueError) as err:
+        raise HTTPException(status_code=400, detail=f"{key} must be a number.") from err
+    if not low <= value <= high:
+        raise HTTPException(status_code=400, detail=f"{key} must be between {low} and {high}.")
+    changes[key] = value
+
+
 def _validate_settings(changes: dict[str, Any]) -> None:
     if "language" in changes and changes["language"] not in available_languages():
         raise HTTPException(status_code=400, detail=f"Unknown language: {changes['language']}")
 
-    if "workers" in changes and not 1 <= int(changes["workers"]) <= 8:
-        raise HTTPException(status_code=400, detail="workers must be between 1 and 8.")
+    _numeric(changes, "workers", int, 1, 8)
+    _numeric(changes, "lsd_decode_steps", int, 1, 16)
+    _numeric(changes, "torch_threads", int, 0, 32)
+    if changes.get("temperature") is not None:
+        _numeric(changes, "temperature", float, 0.05, 2.0)
 
-    if "lsd_decode_steps" in changes and not 1 <= int(changes["lsd_decode_steps"]) <= 16:
-        raise HTTPException(status_code=400, detail="lsd_decode_steps must be between 1 and 16.")
-
-    temperature = changes.get("temperature")
-    if temperature is not None and "temperature" in changes:
-        if not 0.05 <= float(temperature) <= 2.0:
-            raise HTTPException(status_code=400, detail="temperature must be between 0.05 and 2.0.")
-
-    if "torch_threads" in changes and not 0 <= int(changes["torch_threads"]) <= 32:
-        raise HTTPException(status_code=400, detail="torch_threads must be between 0 and 32.")
+    voices = changes.get("exposed_builtin_voices")
+    if voices is not None and not (
+        isinstance(voices, list) and all(isinstance(v, str) for v in voices)
+    ):
+        raise HTTPException(
+            status_code=400, detail="exposed_builtin_voices must be a list of names or null."
+        )

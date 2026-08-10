@@ -106,12 +106,17 @@ class PocketTtsEventHandler(AsyncEventHandler):
                 return True
 
             if SynthesizeChunk.is_type(event.type):
+                if self._detector is None:
+                    # Chunk without a preceding start; treat it as its own stream.
+                    self._detector = _new_detector()
                 chunk = SynthesizeChunk.from_event(event)
                 for sentence in _add_chunk(self._detector, chunk.text):
                     await self._speak(sentence, self._voice_name)
                 return True
 
             if SynthesizeStop.is_type(event.type):
+                if self._detector is None:
+                    self._detector = _new_detector()
                 remainder = _finish(self._detector)
                 if remainder:
                     await self._speak(remainder, self._voice_name)

@@ -1,110 +1,245 @@
-# Pocket TTS for Home Assistant
+<div align="center">
 
-German (and five other languages) text-to-speech powered by
-[Kyutai Pocket TTS](https://github.com/kyutai-labs/pocket-tts) — packaged as a Docker
-container for TrueNAS, wired into Home Assistant over the **Wyoming protocol**, with
-**voice cloning** and a **web UI** to manage voices.
+# 🗣️ Pocket TTS for Home Assistant
 
-One container, one loaded model, two interfaces:
+**Fast, private, CPU-only text-to-speech with voice cloning — in one container.**
 
-| Port | Service |
-|------|---------|
-| `10200` | Wyoming — this is what Home Assistant connects to |
-| `8080` | Web UI — try text, clone voices, change settings |
+[![Docker Image](https://img.shields.io/badge/ghcr.io-pocket--tts--wyoming-2496ED?logo=docker&logoColor=white)](https://github.com/bejak1999/pocket-tts-wyoming/pkgs/container/pocket-tts-wyoming)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Wyoming-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/integrations/wyoming/)
+[![Platform](https://img.shields.io/badge/platform-linux%2Famd64-lightgrey)](https://github.com/bejak1999/pocket-tts-wyoming/pkgs/container/pocket-tts-wyoming)
+[![No GPU](https://img.shields.io/badge/GPU-not%20required-success)](#-requirements)
 
-The model has 100M parameters, runs on the CPU alone (no GPU required) and produces
-24 kHz audio, several times faster than real time on a typical NAS CPU.
+</div>
 
 ---
 
-## Quick start on TrueNAS SCALE 25.10
+[Kyutai Pocket TTS](https://github.com/kyutai-labs/pocket-tts) is a 100M-parameter speech
+model small enough to run on a NAS CPU in real time. This project wraps it into a single
+Docker container that speaks **Wyoming**, so Home Assistant can use it as its voice — plus a
+web UI to clone voices and tune the model without touching a config file.
 
-1. **Create a dataset**, e.g. `/mnt/tank/apps/pocket-tts`. It holds the model weights
-   (~500 MB), your cloned voices and `settings.json`.
-2. **Provide the image** (see [Building the image](#building-the-image-and-pushing-to-ghcr)).
-3. In TrueNAS: **Apps → Discover Apps → Custom App → ⋮ → Install via YAML**, paste the
-   contents of [`truenas/pocket-tts.yaml`](truenas/pocket-tts.yaml) and adjust the dataset
-   path and, if you want cloning, `HF_TOKEN`.
-4. Open the web UI at `http://<truenas-ip>:8080`. The first start downloads the model,
-   which takes a few minutes — the header shows the progress.
+Built for TrueNAS SCALE, but it is a plain container: anything that runs Docker will do.
 
-> TrueNAS 25.10 requires a `services:` key in custom app YAML. The provided file has it.
+| | |
+|---|---|
+| 🇩🇪 **Six languages** | German, English, French, Italian, Spanish, Portuguese — 26 built-in German voices out of the box |
+| 🎙️ **Voice cloning** | 5–30 seconds of audio is all it takes. Record in the browser or upload a file |
+| ⚡ **Fast on CPU** | ~2× real time on a modest CPU, first audio in ~0.2 s. No GPU, no cloud, no API key |
+| 🔌 **Wyoming native** | Shows up in Home Assistant like Piper, including streaming TTS |
+| 🖥️ **Web UI** | Try voices, clone new ones, switch models — everything applies to Home Assistant immediately |
+| 🔒 **Fully local** | Weights are downloaded once, then nothing leaves your network |
 
-## Connecting Home Assistant
+<div align="center">
 
-1. *Settings → Devices & Services → Add Integration → **Wyoming Protocol***
-2. Host: the IP of your TrueNAS server, port: `10200`
-3. *Settings → Voice assistants → Edit pipeline*: pick **pocket-tts** as text-to-speech
-   and select the voice you want.
+**Ports:** `10200` Wyoming (Home Assistant) · `8080` Web UI
 
-Newly cloned voices appear in Home Assistant once the Wyoming integration is reloaded
-(Integration → ⋮ → *Reload*).
+</div>
 
-## Enabling voice cloning
+---
 
-The cloning-capable model sits behind a gate on Hugging Face. Without a token only the
-built-in voices work, and the UI marks cloning as locked.
+## 📋 Table of contents
 
-1. Open [huggingface.co/kyutai/pocket-tts](https://huggingface.co/kyutai/pocket-tts),
-   sign in and accept the terms.
-2. Create a read token at [Access Tokens](https://huggingface.co/settings/tokens).
-3. Pass it to the container as `HF_TOKEN` and restart.
+- [Requirements](#-requirements)
+- [Quick start on TrueNAS SCALE](#-quick-start-on-truenas-scale-2510)
+- [Quick start with Docker Compose](#-quick-start-with-docker-compose)
+- [Connecting Home Assistant](#-connecting-home-assistant)
+- [Voice cloning](#-voice-cloning)
+- [The web UI](#-the-web-ui)
+- [Configuration](#-configuration)
+- [Which model should I use?](#-which-model-should-i-use)
+- [How it works](#-how-it-works)
+- [Data layout & backups](#-data-layout--backups)
+- [Building it yourself](#-building-it-yourself)
+- [Troubleshooting](#-troubleshooting)
+- [Credits](#-credits)
 
-Then, on the **Voices** tab: enter a name, record 5–30 seconds of speech or upload a file,
-and hit *Create voice*. For good German, use a German recording — the accent of the sample
-carries over.
+---
 
-> Browser microphone capture only works over `localhost` or HTTPS. Reaching the UI via
-> `http://<nas-ip>:8080` leaves file upload, which works everywhere — record on a phone
-> and upload the file.
+## 💻 Requirements
 
-## Web UI
+| | |
+|---|---|
+| **CPU** | x86-64. Two cores per instance is plenty — a modern quad-core NAS handles it comfortably |
+| **RAM** | ~1 GB for the container, ~0.5 GB per additional parallel instance |
+| **Disk** | ~1.5 GB (image ~370 MB, model weights ~500 MB, plus your voices) |
+| **Network** | Internet on first start to download the weights; offline afterwards |
+| **GPU** | ❌ none needed |
 
-* **Speak** — try text, listen, download the WAV; shows the real-time factor and the
-  time to the first audio chunk.
-* **Voices** — create voices from a recording or an upload, preview, rename, delete, set
-  the default; every built-in voice of the current language can be auditioned too.
-* **Settings** — language model, quantization, parallel instances, temperature, decode
-  steps, streaming, and which built-in voices Home Assistant should see. Model changes
-  reload the model in place.
+---
 
-Uploads and recordings are converted **in the browser** to 24 kHz mono WAV and trimmed to
-30 seconds, so the source format does not matter.
+## 🚀 Quick start on TrueNAS SCALE 25.10
 
-## Configuration
+**1. Create a dataset** for the app data, e.g. `/mnt/<pool>/apps/pocket-tts`. It stores the
+model weights, your cloned voices and the settings.
 
-Everything is optional. Settings changed in the web UI live in `/data/settings.json` and
+**2. Install the app:** *Apps → Discover Apps → Custom App → ⋮ → Install via YAML*, then paste
+[`truenas/pocket-tts.yaml`](truenas/pocket-tts.yaml) and adjust the dataset path.
+
+> [!IMPORTANT]
+> TrueNAS 25.10 requires a `services:` key in custom app YAML — the provided file has it.
+> Also make sure ports `8080` and `10200` are free on your NAS; a port that is already taken
+> is the most common reason the app refuses to start.
+
+**3. Open the web UI** at `http://<truenas-ip>:8080`. The first start downloads the model,
+which takes a few minutes — the header shows what it is doing.
+
+---
+
+## 🐳 Quick start with Docker Compose
+
+```yaml
+services:
+  pocket-tts:
+    image: ghcr.io/bejak1999/pocket-tts-wyoming:latest
+    container_name: pocket-tts
+    restart: unless-stopped
+    ports:
+      - "10200:10200"
+      - "8080:8080"
+    environment:
+      PTTS_LANGUAGE: german
+      PTTS_LANGUAGE_TAG: de-DE
+      HF_TOKEN: ""          # only needed for voice cloning
+    volumes:
+      - ./data:/data
+```
+
+```bash
+docker compose up -d
+```
+
+---
+
+## 🏠 Connecting Home Assistant
+
+1. *Settings → Devices & Services → **Add Integration** → **Wyoming Protocol***
+2. **Host:** the IP of your server — **Port:** `10200`
+3. *Settings → Voice assistants → Edit pipeline* → set **Text-to-speech** to `pocket-tts`
+   and pick a voice.
+
+> [!TIP]
+> New voices appear after reloading the Wyoming integration (Integration → ⋮ → *Reload*).
+> There is no autodiscovery; the integration is always added by hand.
+
+Verify a running instance the way Home Assistant would:
+
+```bash
+python scripts/check-wyoming.py 192.168.1.50 10200
+```
+
+---
+
+## 🎙️ Voice cloning
+
+The cloning-capable model is gated on Hugging Face. Without a token the 26 built-in voices
+work fine — only cloning is unavailable, and the UI says so.
+
+**1.** Accept the terms at [huggingface.co/kyutai/pocket-tts](https://huggingface.co/kyutai/pocket-tts)
+**2.** Create a read token at [Access Tokens](https://huggingface.co/settings/tokens)
+**3.** Pass it to the container as `HF_TOKEN` and restart
+
+Then open the **Voices** tab, enter a name, record or upload 5–30 seconds of speech, and hit
+*Create voice*. Cloning takes about three seconds.
+
+> [!NOTE]
+> Use a sample in the language of the model. The accent carries over, so an English recording
+> with the German model gives you German with an English accent.
+
+> [!WARNING]
+> Browser microphone capture only works over **HTTPS or localhost** — a browser rule, not a
+> limitation of this app. Over `http://<nas-ip>:8080` use the upload button; record on your
+> phone and upload the file.
+
+---
+
+## 🖥️ The web UI
+
+| Tab | What it does |
+|---|---|
+| **Speak** | Type text, pick a voice, listen, download the WAV. Shows the real-time factor and time to first audio |
+| **Voices** | Clone from a recording or file; preview, rename, delete, set the default. Every built-in voice can be auditioned |
+| **Settings** | Language model, quantization, parallel instances, temperature, decode steps, streaming, and which voices Home Assistant sees |
+| **Home Assistant** | Setup instructions with your actual port filled in |
+
+Every field carries a short explanation of what it changes and what it costs. Uploads and
+recordings are converted to 24 kHz mono WAV **in your browser** and trimmed to 30 seconds, so
+the source format never matters.
+
+---
+
+## ⚙️ Configuration
+
+Everything is optional. Changes made in the web UI are written to `/data/settings.json` and
 take precedence over the environment variables.
 
-| Variable | Default | Meaning |
+### Model
+
+| Variable | Default | What it does |
 |---|---|---|
-| `PTTS_LANGUAGE` | `german` | Model: `german`, `german_24l`, `english`, `french_24l`, `italian`, `spanish`, `portuguese`, … |
-| `PTTS_LANGUAGE_TAG` | `de-DE` | Language tag advertised to Home Assistant |
-| `PTTS_DEFAULT_VOICE` | *(automatic)* | Default voice, e.g. `juergen` or one of your own |
-| `PTTS_QUANTIZE` | `false` | int8 quantization: about half the memory, noticeably faster |
-| `PTTS_WORKERS` | `1` | Model instances for parallel requests (~0.5 GB RAM each) |
-| `PTTS_TORCH_THREADS` | `0` | 0 = pocket-tts default (single thread) |
-| `PTTS_TEMPERATURE` | *(model value)* | Higher is more varied, less steady |
-| `PTTS_LSD_DECODE_STEPS` | `1` | More steps: slightly better quality, slower |
-| `PTTS_AUTO_PUNCTUATION` | `.?!` | Punctuation appended to sentences that lack it |
-| `PTTS_STREAMING` | `true` | Offer streaming TTS to Home Assistant |
-| `PTTS_BUILTIN_VOICES` | *(all)* | Comma separated list to trim the voice list in HA |
-| `PTTS_PRELOAD_VOICES` | *(default voice)* | Comma separated list of voices to load at startup |
+| `PTTS_LANGUAGE` | `german` | Which model to load — see [below](#-which-model-should-i-use) |
+| `PTTS_LANGUAGE_TAG` | `de-DE` | Language tag advertised to Home Assistant. Cosmetic + pipeline matching |
+| `PTTS_QUANTIZE` | `false` | int8 weights: about half the RAM, ~20–25 % faster, no audible loss |
+| `PTTS_WORKERS` | `1` | Parallel model instances (~0.5 GB RAM, ~2 cores each) |
+| `PTTS_TORCH_THREADS` | `0` | 0 keeps the pocket-tts default of one thread; more rarely helps |
+
+### Speech
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PTTS_DEFAULT_VOICE` | *(auto)* | Voice used when Home Assistant does not name one |
+| `PTTS_TEMPERATURE` | *(model value)* | Lower is flatter and steadier, higher is livelier but can slur |
+| `PTTS_LSD_DECODE_STEPS` | `1` | Refinement passes per frame. More steps cost CPU for a small gain |
+| `PTTS_AUTO_PUNCTUATION` | `.?!` | Appended to text that ends without punctuation, so sentences do not trail off |
+| `PTTS_STREAMING` | `true` | Speak sentence by sentence as the assistant produces them |
+| `PTTS_BUILTIN_VOICES` | *(all)* | Comma separated allowlist to shorten the voice list in Home Assistant |
+| `PTTS_PRELOAD_VOICES` | *(default voice)* | Voices to prepare at startup instead of on first use |
+
+### Service
+
+| Variable | Default | What it does |
+|---|---|---|
 | `PTTS_WYOMING_PORT` | `10200` | Wyoming port |
 | `PTTS_WEB_PORT` | `8080` | Web UI port |
-| `PTTS_WEB_ENABLED` | `true` | Turn the web UI off |
+| `PTTS_WEB_ENABLED` | `true` | Turn the web UI off entirely |
 | `PTTS_DATA_DIR` | `/data` | Data directory inside the container |
 | `PTTS_DEBUG` | `false` | Verbose logging |
-| `HF_TOKEN` | — | Hugging Face token for voice cloning |
+| `HF_TOKEN` | — | Hugging Face token, required for voice cloning |
 
-### `german` or `german_24l`?
+---
 
-`german` is the distilled, fast model. `german_24l` has 24 instead of 6 transformer
-layers: audibly better, but much slower — possibly slower than real time on a weak NAS
-CPU. Switchable in the settings; cloned voices are rebuilt for the new variant
-automatically.
+## 🎚️ Which model should I use?
 
-## Data layout
+| Model | Layers | Speed | Use it when |
+|---|---|---|---|
+| `german` | 6 | ⚡⚡⚡ | Default. Distilled and fast — the right choice for a NAS |
+| `german_24l` | 24 | ⚡ | Audibly better, several times slower. Only with CPU headroom |
+
+The same pairing exists for `english`, `french_24l`, `italian`, `spanish` and `portuguese`.
+Switching models in the UI reloads in place, and your cloned voices are automatically rebuilt
+for the new model.
+
+---
+
+## 🔍 How it works
+
+```
+Home Assistant ──Wyoming/10200──┐
+                                ├──► one loaded pocket-tts model ──► 24 kHz PCM
+Browser ──────────HTTP/8080─────┘
+```
+
+Both interfaces share a single model instance, so the settings you change in the browser are
+the settings Home Assistant gets. Synthesis is single-threaded per model, so requests take
+turns — raise `PTTS_WORKERS` if several satellites talk at once.
+
+A cloned voice is stored as its **source recording**, not as a model state. States are
+architecture-specific, so they are derived from the recording per model and cached. That is
+why switching from `german` to `german_24l` does not invalidate your voices.
+
+---
+
+## 💾 Data layout & backups
 
 ```
 /data
@@ -114,54 +249,100 @@ automatically.
 └── voices/
     └── benni/
         ├── voice.json      display name, description, date
-        ├── source.wav      source recording (everything derives from this)
+        ├── source.wav      source recording — the source of truth
         └── states/
-            └── german.safetensors   precomputed state per language model
+            └── german.safetensors   cached state per model
 ```
 
-The source recording is the source of truth: states are derived from it per language
-model, because a state is bound to that model's architecture. Backing up `voices/` is
-enough.
+**Backing up `voices/` is enough.** Everything else is re-downloaded or regenerated.
 
-## Building the image and pushing to GHCR
+---
 
-Requires a running Docker daemon and a GHCR login with a PAT that has `write:packages`.
-
-```powershell
-$env:CR_PAT | docker login ghcr.io -u bejak1999 --password-stdin
-.\scripts\build-and-push.ps1 -Owner bejak1999 -Tag 1.0.0 -AlsoLatest
-```
-
-Afterwards set the package to *public* once, otherwise TrueNAS needs registry credentials
-to pull it.
-
-Test locally:
+## 🔨 Building it yourself
 
 ```bash
 docker compose up --build
 ```
 
-Verify a running instance the way Home Assistant would:
+Push to your own registry:
 
-```bash
-python scripts/check-wyoming.py 192.168.1.50 10200
+```powershell
+$env:CR_PAT | docker login ghcr.io -u <user> --password-stdin
+.\scripts\build-and-push.ps1 -Owner <user> -Tag 1.0.0 -AlsoLatest
 ```
 
-## Troubleshooting
+Remember to set the package to **public** afterwards, otherwise your NAS needs registry
+credentials to pull it.
 
-| Symptom | Cause / fix |
-|---|---|
-| Web UI keeps saying “loading model” | First download in progress; check the container logs. Without internet access the download fails. |
-| “Voice cloning locked” | `HF_TOKEN` missing, or the terms were never accepted. |
-| Home Assistant does not find the service | Port 10200 must be reachable; the Wyoming integration is added manually with IP and port, not by autodiscovery. |
-| Cloned voice has an English accent | Use a German source recording, or one of the German built-in voices. |
-| Speech stutters or cuts out | CPU too slow: use `german` instead of `german_24l`, set `PTTS_QUANTIZE=true`, keep decode steps at 1. |
-| Permission errors on `/data` | The container runs as root; if you set `user:`, the dataset must be owned by that user. |
+---
 
-## Credits & license
+## 🩺 Troubleshooting
 
-* [kyutai-labs/pocket-tts](https://github.com/kyutai-labs/pocket-tts) — model and
-  inference, MIT licensed. The model weights are governed by their Hugging Face terms.
-* [Wyoming protocol](https://github.com/rhasspy/wyoming) by Rhasspy / OHF Voice.
+<details>
+<summary><b>The app will not start (TrueNAS: “Failed 'up' action”)</b></summary>
 
-This project: MIT.
+Almost always a **port that is already in use** or a **dataset path that does not exist**.
+Check the log and the ports:
+
+```bash
+sudo tail -n 60 /var/log/app_lifecycle.log
+sudo ss -tlnp | grep -E ':8080|:10200'
+```
+
+To move the web UI, change the left-hand side only: `"8081:8080"`.
+</details>
+
+<details>
+<summary><b>The UI keeps saying “loading model”</b></summary>
+
+The first start downloads ~500 MB. Watch `docker logs pocket-tts`. Without internet access
+the download fails and the service stays up but cannot synthesize.
+</details>
+
+<details>
+<summary><b>“voice cloning locked”</b></summary>
+
+`HF_TOKEN` is missing, or the terms at
+[huggingface.co/kyutai/pocket-tts](https://huggingface.co/kyutai/pocket-tts) were never
+accepted with that account. The token is valid but unauthorized until you accept.
+</details>
+
+<details>
+<summary><b>Home Assistant does not find the service</b></summary>
+
+Port `10200` must be reachable from Home Assistant. The Wyoming integration is added by hand
+with IP and port — there is no autodiscovery. Test it with
+`python scripts/check-wyoming.py <ip> 10200`.
+</details>
+
+<details>
+<summary><b>My cloned voice has the wrong accent</b></summary>
+
+The accent of the source recording carries over. Record in the language the model speaks, or
+use one of the built-in voices for that language.
+</details>
+
+<details>
+<summary><b>Speech stutters or cuts out</b></summary>
+
+The CPU cannot keep up. Use `german` instead of `german_24l`, enable `PTTS_QUANTIZE`, and keep
+decode steps at 1. The header in the web UI shows the real-time factor after each request —
+below 1× means slower than real time.
+</details>
+
+<details>
+<summary><b>Permission errors on /data</b></summary>
+
+The container runs as root by default. If you set `user:` in compose, the dataset must be
+owned by that user.
+</details>
+
+---
+
+## 🙏 Credits
+
+- **[kyutai-labs/pocket-tts](https://github.com/kyutai-labs/pocket-tts)** — the model and
+  inference code, MIT licensed. Model weights are governed by their Hugging Face terms.
+- **[Wyoming protocol](https://github.com/rhasspy/wyoming)** — Rhasspy / OHF Voice.
+
+This project is MIT licensed. See [LICENSE](LICENSE).

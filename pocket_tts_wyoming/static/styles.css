@@ -117,7 +117,7 @@ textarea { resize: vertical; }
   align-items: flex-end;
   margin-top: 12px;
 }
-.field { min-width: 140px; }
+.field { min-width: 200px; }
 .grow { flex: 1; min-width: 180px; }
 
 button {
@@ -158,6 +158,13 @@ button.recording { color: var(--err); border-color: var(--err); }
 .check input { width: auto; }
 
 .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.help {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 6px 0 0;
+  max-width: 46em;
+}
 .link { display: inline-block; margin-top: 8px; color: var(--accent); font-size: 13px; }
 
 audio { width: 100%; margin-top: 12px; }
@@ -214,4 +221,10 @@ audio { width: 100%; margin-top: 12px; }
   max-width: 90vw;
 }
 .toast.error { border-left-color: var(--err); }
-code { background: var(--chip); padding: 1px 5px; border-radius: 4px; }
+code {
+  background: var(--chip);
+  padding: 1px 5px;
+  border-radius: 4px;
+  /* URLs and paths in the help texts must not push the page sideways. */
+  overflow-wrap: anywhere;
+}
