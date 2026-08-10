@@ -185,6 +185,26 @@
         </div>
       </div>
       <div class="row">
+        <div class="field">
+          <label for="set-silence">Trailing silence (ms)</label>
+          <input id="set-silence" type="number" min="0" max="2000" step="50">
+          <p class="help">
+            Silence appended to every response. Media players routinely swallow the last few
+            milliseconds, which sounds like the sentence being cut off inside its final word —
+            this padding takes the hit instead. Raise it if answers still end abruptly.
+          </p>
+        </div>
+        <div class="field">
+          <label for="set-frames">Frames after end of speech</label>
+          <input id="set-frames" type="number" min="0" max="12">
+          <p class="help">
+            Extra 80 ms frames the model generates after it decides the sentence is over.
+            0 uses its own estimate, which is usually right. Values above 8 make the model
+            invent noise after the sentence, so increase this only in small steps.
+          </p>
+        </div>
+      </div>
+      <div class="row">
         <div class="field grow">
           <label for="set-default-voice">Default voice</label>
           <select id="set-default-voice"></select>

@@ -89,6 +89,14 @@ class Settings:
     quantize: bool = field(default_factory=lambda: _env_bool("PTTS_QUANTIZE", False))
     temperature: float | None = field(default_factory=lambda: _env_float_or_none("PTTS_TEMPERATURE"))
     lsd_decode_steps: int = field(default_factory=lambda: _env_int("PTTS_LSD_DECODE_STEPS", 1))
+    # Extra 80 ms frames generated after the model signals end of speech.
+    # 0 keeps pocket-tts' own estimate. Measured: raising this does not reliably
+    # rescue a clipped word, and past ~8 frames the model invents noise, so it is
+    # a knob rather than a default.
+    frames_after_eos: int = field(default_factory=lambda: _env_int("PTTS_FRAMES_AFTER_EOS", 0))
+    # Padding so players do not swallow the last moment of speech - the usual
+    # cause of a response that seems to stop inside its final word.
+    trailing_silence_ms: int = field(default_factory=lambda: _env_int("PTTS_TRAILING_SILENCE_MS", 300))
     workers: int = field(default_factory=lambda: _env_int("PTTS_WORKERS", 1))
     torch_threads: int = field(default_factory=lambda: _env_int("PTTS_TORCH_THREADS", 0))
     auto_punctuation: str = field(default_factory=lambda: _env("PTTS_AUTO_PUNCTUATION", ".?!"))
@@ -110,6 +118,8 @@ class Settings:
         "quantize": "PTTS_QUANTIZE",
         "temperature": "PTTS_TEMPERATURE",
         "lsd_decode_steps": "PTTS_LSD_DECODE_STEPS",
+        "frames_after_eos": "PTTS_FRAMES_AFTER_EOS",
+        "trailing_silence_ms": "PTTS_TRAILING_SILENCE_MS",
         "workers": "PTTS_WORKERS",
         "torch_threads": "PTTS_TORCH_THREADS",
         "auto_punctuation": "PTTS_AUTO_PUNCTUATION",

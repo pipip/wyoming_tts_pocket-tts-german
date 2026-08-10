@@ -313,6 +313,15 @@ class TtsEngine:
     # synthesis
     # ------------------------------------------------------------------
 
+    def trailing_silence(self) -> bytes:
+        """Padding for the end of a response.
+
+        Players routinely swallow the last few milliseconds; pocket-tts' own CLI
+        appends silence for the same reason.
+        """
+        samples = int(self.sample_rate * self.settings.trailing_silence_ms / 1000)
+        return bytes(samples * SAMPLE_WIDTH * CHANNELS)
+
     def prepare_text(self, text: str) -> str:
         cleaned = " ".join(text.strip().split())
         punctuation = self.settings.auto_punctuation
@@ -341,7 +350,9 @@ class TtsEngine:
                 state = self._state_for(voice)
                 with self._borrow() as model:
                     for chunk in model.generate_audio_stream(
-                        model_state=state, text_to_generate=prepared
+                        model_state=state,
+                        text_to_generate=prepared,
+                        frames_after_eos=self.settings.frames_after_eos or None,
                     ):
                         if stop.is_set():
                             break

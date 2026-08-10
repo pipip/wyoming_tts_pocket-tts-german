@@ -438,6 +438,8 @@ async function loadSettings() {
   }
   $("set-steps").value = data.settings.lsd_decode_steps;
   $("set-punctuation").value = data.settings.auto_punctuation;
+  $("set-silence").value = data.settings.trailing_silence_ms;
+  $("set-frames").value = data.settings.frames_after_eos;
   $("set-streaming").checked = data.settings.streaming;
 }
 
@@ -465,6 +467,8 @@ $("save-settings").addEventListener("click", async () => {
     quantize: $("set-quantize").checked,
     temperature: temperature === "" ? null : Number(temperature),
     lsd_decode_steps: Number($("set-steps").value),
+    trailing_silence_ms: Number($("set-silence").value),
+    frames_after_eos: Number($("set-frames").value),
     auto_punctuation: $("set-punctuation").value,
     streaming: $("set-streaming").checked,
     default_voice: $("set-default-voice").value,

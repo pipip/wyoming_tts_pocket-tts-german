@@ -240,6 +240,7 @@ def create_app(engine: TtsEngine, runtime: Runtime, on_settings_change) -> FastA
                 _LOGGER.error("Synthesis failed: %s", err)
                 # The header is already on the wire; log and end the stream.
                 return
+            yield engine.trailing_silence()
 
         return StreamingResponse(
             body(),
@@ -280,6 +281,8 @@ def _validate_settings(changes: dict[str, Any]) -> None:
     _numeric(changes, "workers", int, 1, 8)
     _numeric(changes, "lsd_decode_steps", int, 1, 16)
     _numeric(changes, "torch_threads", int, 0, 32)
+    _numeric(changes, "frames_after_eos", int, 0, 12)
+    _numeric(changes, "trailing_silence_ms", int, 0, 2000)
     if changes.get("temperature") is not None:
         _numeric(changes, "temperature", float, 0.05, 2.0)
 

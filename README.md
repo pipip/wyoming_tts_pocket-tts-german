@@ -193,6 +193,8 @@ being overridden at startup; delete `settings.json` to go back to the environmen
 | `PTTS_TEMPERATURE` | *(model value)* | Lower is flatter and steadier, higher is livelier but can slur |
 | `PTTS_LSD_DECODE_STEPS` | `1` | Refinement passes per frame. More steps cost CPU for a small gain |
 | `PTTS_AUTO_PUNCTUATION` | `.?!` | Appended to text that ends without punctuation, so sentences do not trail off |
+| `PTTS_TRAILING_SILENCE_MS` | `300` | Silence appended to every response so players cannot swallow the last word |
+| `PTTS_FRAMES_AFTER_EOS` | `0` | Extra 80 ms frames after the model ends a sentence. 0 = its own estimate; above 8 it invents noise |
 | `PTTS_STREAMING` | `true` | Speak sentence by sentence as the assistant produces them |
 | `PTTS_BUILTIN_VOICES` | *(all)* | Comma separated allowlist to shorten the voice list in Home Assistant |
 | `PTTS_PRELOAD_VOICES` | *(default voice)* | Voices to prepare at startup instead of on first use |
@@ -372,6 +374,19 @@ also gives you a way back if a release misbehaves.
 
 The accent of the source recording carries over. Record in the language the model speaks, or
 use one of the built-in voices for that language.
+</details>
+
+<details>
+<summary><b>Responses end abruptly, as if cut off inside the last word</b></summary>
+
+Media players routinely drop the last few milliseconds of a stream. Every response therefore
+ends with `PTTS_TRAILING_SILENCE_MS` (300 ms by default) of silence, which takes the hit
+instead of the speech. If it still sounds clipped, raise it on the Settings tab.
+
+There is a second knob, *frames after end of speech*, which lets the model generate longer
+before stopping. Measured across repeated runs it does not reliably rescue a clipped word, and
+beyond ~8 frames the model starts inventing noise after the sentence — so raise it in small
+steps, if at all.
 </details>
 
 <details>

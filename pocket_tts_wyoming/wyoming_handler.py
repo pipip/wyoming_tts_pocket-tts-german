@@ -166,12 +166,19 @@ class PocketTtsEventHandler(AsyncEventHandler):
             )
 
     async def _finish_audio(self) -> None:
-        if not self._audio_started:
+        rate = self.engine.sample_rate
+        if self._audio_started:
+            silence = self.engine.trailing_silence()
+            if silence:
+                await self.write_event(
+                    AudioChunk(
+                        rate=rate, width=SAMPLE_WIDTH, channels=CHANNELS, audio=silence
+                    ).event()
+                )
+        else:
             # Home Assistant expects a start/stop pair even for empty results.
             await self.write_event(
-                AudioStart(
-                    rate=self.engine.sample_rate, width=SAMPLE_WIDTH, channels=CHANNELS
-                ).event()
+                AudioStart(rate=rate, width=SAMPLE_WIDTH, channels=CHANNELS).event()
             )
 
         await self.write_event(AudioStop().event())
