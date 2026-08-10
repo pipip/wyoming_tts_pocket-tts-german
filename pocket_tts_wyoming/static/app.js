@@ -250,9 +250,12 @@ async function speak(text, voice, button) {
 
     const seconds = (total - 44) / (TARGET_RATE * 2);
     const elapsed = (performance.now() - started) / 1000;
+    const peak = peakDbfs(wav);
     info.textContent = `${seconds.toFixed(1)} s of audio in ${elapsed.toFixed(1)} s` +
       ` (${(seconds / elapsed).toFixed(1)}× realtime` +
-      `${firstChunk ? `, first audio after ${(firstChunk / 1000).toFixed(1)} s` : ""})`;
+      `${firstChunk ? `, first audio after ${(firstChunk / 1000).toFixed(1)} s` : ""})` +
+      ` · peak ${peak <= -99 ? "silent" : `${peak.toFixed(1)} dBFS`}` +
+      `${peak > -0.5 ? " ⚠️ clipping — lower the volume" : ""}`;
   } catch (err) {
     info.textContent = "";
     toast(err.message, true);
@@ -267,6 +270,18 @@ function concat(parts, total) {
   let offset = 0;
   for (const part of parts) { out.set(part, offset); offset += part.length; }
   return out;
+}
+
+/** Loudest sample of a 16 bit WAV, in dB relative to full scale. */
+function peakDbfs(bytes) {
+  const samples = new Int16Array(bytes.buffer, bytes.byteOffset + 44,
+                                 Math.floor((bytes.length - 44) / 2));
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const value = Math.abs(samples[i]);
+    if (value > peak) peak = value;
+  }
+  return peak === 0 ? -99 : 20 * Math.log10(peak / 32767);
 }
 
 /** The server streams a header with placeholder sizes; fix them up here. */
@@ -440,6 +455,7 @@ async function loadSettings() {
   $("set-punctuation").value = data.settings.auto_punctuation;
   $("set-silence").value = data.settings.trailing_silence_ms;
   $("set-frames").value = data.settings.frames_after_eos;
+  $("set-volume").value = data.settings.volume;
   $("set-streaming").checked = data.settings.streaming;
 }
 
@@ -469,6 +485,7 @@ $("save-settings").addEventListener("click", async () => {
     lsd_decode_steps: Number($("set-steps").value),
     trailing_silence_ms: Number($("set-silence").value),
     frames_after_eos: Number($("set-frames").value),
+    volume: Number($("set-volume").value),
     auto_punctuation: $("set-punctuation").value,
     streaming: $("set-streaming").checked,
     default_voice: $("set-default-voice").value,

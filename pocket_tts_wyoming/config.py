@@ -36,6 +36,14 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(_env(name, str(default)))
+    except ValueError:
+        _LOGGER.warning("Invalid float in %s, using %s", name, default)
+        return default
+
+
 def _env_float_or_none(name: str) -> float | None:
     value = os.environ.get(name)
     if value is None or not value.strip():
@@ -97,6 +105,9 @@ class Settings:
     # Padding so players do not swallow the last moment of speech - the usual
     # cause of a response that seems to stop inside its final word.
     trailing_silence_ms: int = field(default_factory=lambda: _env_int("PTTS_TRAILING_SILENCE_MS", 300))
+    # Output gain. The model leaves a lot of headroom and its voices differ by
+    # more than 10 dB, so this is the knob for evening them out.
+    volume: float = field(default_factory=lambda: _env_float("PTTS_VOLUME", 1.0))
     workers: int = field(default_factory=lambda: _env_int("PTTS_WORKERS", 1))
     torch_threads: int = field(default_factory=lambda: _env_int("PTTS_TORCH_THREADS", 0))
     auto_punctuation: str = field(default_factory=lambda: _env("PTTS_AUTO_PUNCTUATION", ".?!"))
@@ -120,6 +131,7 @@ class Settings:
         "lsd_decode_steps": "PTTS_LSD_DECODE_STEPS",
         "frames_after_eos": "PTTS_FRAMES_AFTER_EOS",
         "trailing_silence_ms": "PTTS_TRAILING_SILENCE_MS",
+        "volume": "PTTS_VOLUME",
         "workers": "PTTS_WORKERS",
         "torch_threads": "PTTS_TORCH_THREADS",
         "auto_punctuation": "PTTS_AUTO_PUNCTUATION",

@@ -37,10 +37,19 @@ def available_languages() -> list[str]:
     return sorted(p.stem for p in CONFIGS_DIR.glob("*.yaml"))
 
 
-def to_pcm(chunk: torch.Tensor) -> bytes:
-    """Float32 audio in [-1, 1] to little-endian 16 bit PCM."""
-    samples = chunk.detach().to(torch.float32).flatten().clamp(-1.0, 1.0)
-    return (samples * 32767.0).to(torch.int16).numpy().tobytes()
+def to_pcm(chunk: torch.Tensor, gain: float = 1.0) -> tuple[bytes, int]:
+    """Float32 audio in [-1, 1] to little-endian 16 bit PCM, with optional gain.
+
+    Returns the samples and how many of them had to be clipped, so a gain set too
+    high can be reported rather than just sounding bad.
+    """
+    samples = chunk.detach().to(torch.float32).flatten()
+    if gain != 1.0:
+        samples = samples * gain
+
+    clipped = int(torch.count_nonzero(samples.abs() > 1.0)) if gain > 1.0 else 0
+    samples = samples.clamp(-1.0, 1.0)
+    return (samples * 32767.0).to(torch.int16).numpy().tobytes(), clipped
 
 
 class EngineError(Exception):
@@ -344,6 +353,8 @@ class TtsEngine:
         stop = threading.Event()
         started = time.monotonic()
         samples = 0
+        gain = self.settings.volume
+        clipped = 0
 
         def worker() -> None:
             try:
@@ -356,7 +367,7 @@ class TtsEngine:
                     ):
                         if stop.is_set():
                             break
-                        loop.call_soon_threadsafe(queue.put_nowait, to_pcm(chunk))
+                        loop.call_soon_threadsafe(queue.put_nowait, to_pcm(chunk, gain))
             except BaseException as err:  # forwarded to the consumer
                 loop.call_soon_threadsafe(queue.put_nowait, err)
             finally:
@@ -372,10 +383,18 @@ class TtsEngine:
                     break
                 if isinstance(item, BaseException):
                     raise EngineError(str(item)) from item
-                samples += len(item) // SAMPLE_WIDTH
-                yield item
+                pcm, clipped_here = item
+                clipped += clipped_here
+                samples += len(pcm) // SAMPLE_WIDTH
+                yield pcm
         finally:
             stop.set()
+            if clipped and samples and clipped / samples > 0.001:
+                _LOGGER.warning(
+                    "Volume %.1fx clipped %.1f%% of the samples - lower it to avoid distortion",
+                    gain,
+                    100 * clipped / samples,
+                )
             if samples:
                 elapsed = time.monotonic() - started
                 audio_seconds = samples / self.sample_rate

@@ -193,6 +193,7 @@ being overridden at startup; delete `settings.json` to go back to the environmen
 | `PTTS_TEMPERATURE` | *(model value)* | Lower is flatter and steadier, higher is livelier but can slur |
 | `PTTS_LSD_DECODE_STEPS` | `1` | Refinement passes per frame. More steps cost CPU for a small gain |
 | `PTTS_AUTO_PUNCTUATION` | `.?!` | Appended to text that ends without punctuation, so sentences do not trail off |
+| `PTTS_VOLUME` | `1.0` | Output gain. The model is quiet and its voices differ by >10 dB; 2.0–3.0 is usually safe |
 | `PTTS_TRAILING_SILENCE_MS` | `300` | Silence appended to every response so players cannot swallow the last word |
 | `PTTS_FRAMES_AFTER_EOS` | `0` | Extra 80 ms frames after the model ends a sentence. 0 = its own estimate; above 8 it invents noise |
 | `PTTS_STREAMING` | `true` | Speak sentence by sentence as the assistant produces them |
@@ -387,6 +388,19 @@ There is a second knob, *frames after end of speech*, which lets the model gener
 before stopping. Measured across repeated runs it does not reliably rescue a clipped word, and
 beyond ~8 frames the model starts inventing noise after the sentence — so raise it in small
 steps, if at all.
+</details>
+
+<details>
+<summary><b>The voice is too quiet, or one voice is much quieter than another</b></summary>
+
+The model leaves a lot of headroom, and its built-in voices are not level-matched — measured
+across five of them the spread is over 10 dB, with `juergen` among the quietest and `alba` and
+`vera` among the loudest.
+
+Set **Volume** on the Settings tab (or `PTTS_VOLUME`). It is a plain gain applied to everything
+the service sends, so it works for Home Assistant too. Values of 2.0–3.0 suit most voices;
+the Speak tab reports the peak level of each preview, and the container log warns when a gain
+starts clipping samples.
 </details>
 
 <details>
