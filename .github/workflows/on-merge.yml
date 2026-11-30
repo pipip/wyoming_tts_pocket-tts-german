@@ -8,7 +8,6 @@ on:
 jobs:
 
     docker:
-        needs: test
         uses: ./.github/workflows/job-docker.yml
         permissions:
             contents: read
