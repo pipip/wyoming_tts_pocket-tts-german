@@ -1,0 +1,1130 @@
+diff --git a/pocket_tts_wyoming/_rewrite_data.py b/pocket_tts_wyoming/_rewrite_data.py
+new file mode 100644
+index 0000000..9c7e210
+--- /dev/null
++++ b/pocket_tts_wyoming/_rewrite_data.py
+@@ -0,0 +1,186 @@
++"""Data tables for the Python port of the xn-ptts rewrite rules.
++
++Generated from vendor/xn-ptts/ptts/src/preprocess/rewrite/{tlds,phones}.rs, which come from
++gradium-ai/xn-ptts (MIT OR Apache-2.0). The TLD list is IANA's, as of 29 November 2025.
++"""
++
++TLDS = frozenset((
++    "AAA", "AARP", "ABB", "ABBOTT", "ABBVIE", "ABC", "ABLE", "ABOGADO", "ABUDHABI", "AC",
++    "ACADEMY", "ACCENTURE", "ACCOUNTANT", "ACCOUNTANTS", "ACO", "ACTOR", "AD", "ADS", "ADULT",
++    "AE", "AEG", "AERO", "AETNA", "AF", "AFL", "AFRICA", "AG", "AGAKHAN", "AGENCY", "AI", "AIG",
++    "AIRBUS", "AIRFORCE", "AIRTEL", "AKDN", "AL", "ALIBABA", "ALIPAY", "ALLFINANZ", "ALLSTATE",
++    "ALLY", "ALSACE", "ALSTOM", "AM", "AMAZON", "AMERICANEXPRESS", "AMERICANFAMILY", "AMEX",
++    "AMFAM", "AMICA", "AMSTERDAM", "ANALYTICS", "ANDROID", "ANQUAN", "ANZ", "AO", "AOL",
++    "APARTMENTS", "APP", "APPLE", "AQ", "AQUARELLE", "AR", "ARAB", "ARAMCO", "ARCHI", "ARMY",
++    "ARPA", "ART", "ARTE", "AS", "ASDA", "ASIA", "ASSOCIATES", "AT", "ATHLETA", "ATTORNEY",
++    "AU", "AUCTION", "AUDI", "AUDIBLE", "AUDIO", "AUSPOST", "AUTHOR", "AUTO", "AUTOS", "AW",
++    "AWS", "AX", "AXA", "AZ", "AZURE", "BA", "BABY", "BAIDU", "BANAMEX", "BAND", "BANK", "BAR",
++    "BARCELONA", "BARCLAYCARD", "BARCLAYS", "BAREFOOT", "BARGAINS", "BASEBALL", "BASKETBALL",
++    "BAUHAUS", "BAYERN", "BB", "BBC", "BBT", "BBVA", "BCG", "BCN", "BD", "BE", "BEATS",
++    "BEAUTY", "BEER", "BERLIN", "BEST", "BESTBUY", "BET", "BF", "BG", "BH", "BHARTI", "BI",
++    "BIBLE", "BID", "BIKE", "BING", "BINGO", "BIO", "BIZ", "BJ", "BLACK", "BLACKFRIDAY",
++    "BLOCKBUSTER", "BLOG", "BLOOMBERG", "BLUE", "BM", "BMS", "BMW", "BN", "BNPPARIBAS", "BO",
++    "BOATS", "BOEHRINGER", "BOFA", "BOM", "BOND", "BOO", "BOOK", "BOOKING", "BOSCH", "BOSTIK",
++    "BOSTON", "BOT", "BOUTIQUE", "BOX", "BR", "BRADESCO", "BRIDGESTONE", "BROADWAY", "BROKER",
++    "BROTHER", "BRUSSELS", "BS", "BT", "BUILD", "BUILDERS", "BUSINESS", "BUY", "BUZZ", "BV",
++    "BW", "BY", "BZ", "BZH", "CA", "CAB", "CAFE", "CAL", "CALL", "CALVINKLEIN", "CAM", "CAMERA",
++    "CAMP", "CANON", "CAPETOWN", "CAPITAL", "CAPITALONE", "CAR", "CARAVAN", "CARDS", "CARE",
++    "CAREER", "CAREERS", "CARS", "CASA", "CASE", "CASH", "CASINO", "CAT", "CATERING",
++    "CATHOLIC", "CBA", "CBN", "CBRE", "CC", "CD", "CENTER", "CEO", "CERN", "CF", "CFA", "CFD",
++    "CG", "CH", "CHANEL", "CHANNEL", "CHARITY", "CHASE", "CHAT", "CHEAP", "CHINTAI",
++    "CHRISTMAS", "CHROME", "CHURCH", "CI", "CIPRIANI", "CIRCLE", "CISCO", "CITADEL", "CITI",
++    "CITIC", "CITY", "CK", "CL", "CLAIMS", "CLEANING", "CLICK", "CLINIC", "CLINIQUE",
++    "CLOTHING", "CLOUD", "CLUB", "CLUBMED", "CM", "CN", "CO", "COACH", "CODES", "COFFEE",
++    "COLLEGE", "COLOGNE", "COM", "COMMBANK", "COMMUNITY", "COMPANY", "COMPARE", "COMPUTER",
++    "COMSEC", "CONDOS", "CONSTRUCTION", "CONSULTING", "CONTACT", "CONTRACTORS", "COOKING",
++    "COOL", "COOP", "CORSICA", "COUNTRY", "COUPON", "COUPONS", "COURSES", "CPA", "CR", "CREDIT",
++    "CREDITCARD", "CREDITUNION", "CRICKET", "CROWN", "CRS", "CRUISE", "CRUISES", "CU",
++    "CUISINELLA", "CV", "CW", "CX", "CY", "CYMRU", "CYOU", "CZ", "DAD", "DANCE", "DATA", "DATE",
++    "DATING", "DATSUN", "DAY", "DCLK", "DDS", "DE", "DEAL", "DEALER", "DEALS", "DEGREE",
++    "DELIVERY", "DELL", "DELOITTE", "DELTA", "DEMOCRAT", "DENTAL", "DENTIST", "DESI", "DESIGN",
++    "DEV", "DHL", "DIAMONDS", "DIET", "DIGITAL", "DIRECT", "DIRECTORY", "DISCOUNT", "DISCOVER",
++    "DISH", "DIY", "DJ", "DK", "DM", "DNP", "DO", "DOCS", "DOCTOR", "DOG", "DOMAINS", "DOT",
++    "DOWNLOAD", "DRIVE", "DTV", "DUBAI", "DUPONT", "DURBAN", "DVAG", "DVR", "DZ", "EARTH",
++    "EAT", "EC", "ECO", "EDEKA", "EDU", "EDUCATION", "EE", "EG", "EMAIL", "EMERCK", "ENERGY",
++    "ENGINEER", "ENGINEERING", "ENTERPRISES", "EPSON", "EQUIPMENT", "ER", "ERICSSON", "ERNI",
++    "ES", "ESQ", "ESTATE", "ET", "EU", "EUROVISION", "EUS", "EVENTS", "EXCHANGE", "EXPERT",
++    "EXPOSED", "EXPRESS", "EXTRASPACE", "FAGE", "FAIL", "FAIRWINDS", "FAITH", "FAMILY", "FAN",
++    "FANS", "FARM", "FARMERS", "FASHION", "FAST", "FEDEX", "FEEDBACK", "FERRARI", "FERRERO",
++    "FI", "FIDELITY", "FIDO", "FILM", "FINAL", "FINANCE", "FINANCIAL", "FIRE", "FIRESTONE",
++    "FIRMDALE", "FISH", "FISHING", "FIT", "FITNESS", "FJ", "FK", "FLICKR", "FLIGHTS", "FLIR",
++    "FLORIST", "FLOWERS", "FLY", "FM", "FO", "FOO", "FOOD", "FOOTBALL", "FORD", "FOREX",
++    "FORSALE", "FORUM", "FOUNDATION", "FOX", "FR", "FREE", "FRESENIUS", "FRL", "FROGANS",
++    "FRONTIER", "FTR", "FUJITSU", "FUN", "FUND", "FURNITURE", "FUTBOL", "FYI", "GA", "GAL",
++    "GALLERY", "GALLO", "GALLUP", "GAME", "GAMES", "GAP", "GARDEN", "GAY", "GB", "GBIZ", "GD",
++    "GDN", "GE", "GEA", "GENT", "GENTING", "GEORGE", "GF", "GG", "GGEE", "GH", "GI", "GIFT",
++    "GIFTS", "GIVES", "GIVING", "GL", "GLASS", "GLE", "GLOBAL", "GLOBO", "GM", "GMAIL", "GMBH",
++    "GMO", "GMX", "GN", "GODADDY", "GOLD", "GOLDPOINT", "GOLF", "GOO", "GOODYEAR", "GOOG",
++    "GOOGLE", "GOP", "GOT", "GOV", "GP", "GQ", "GR", "GRAINGER", "GRAPHICS", "GRATIS", "GREEN",
++    "GRIPE", "GROCERY", "GROUP", "GS", "GT", "GU", "GUCCI", "GUGE", "GUIDE", "GUITARS", "GURU",
++    "GW", "GY", "HAIR", "HAMBURG", "HANGOUT", "HAUS", "HBO", "HDFC", "HDFCBANK", "HEALTH",
++    "HEALTHCARE", "HELP", "HELSINKI", "HERE", "HERMES", "HIPHOP", "HISAMITSU", "HITACHI", "HIV",
++    "HK", "HKT", "HM", "HN", "HOCKEY", "HOLDINGS", "HOLIDAY", "HOMEDEPOT", "HOMEGOODS", "HOMES",
++    "HOMESENSE", "HONDA", "HORSE", "HOSPITAL", "HOST", "HOSTING", "HOT", "HOTELS", "HOTMAIL",
++    "HOUSE", "HOW", "HR", "HSBC", "HT", "HU", "HUGHES", "HYATT", "HYUNDAI", "IBM", "ICBC",
++    "ICE", "ICU", "ID", "IE", "IEEE", "IFM", "IKANO", "IL", "IM", "IMAMAT", "IMDB", "IMMO",
++    "IMMOBILIEN", "IN", "INC", "INDUSTRIES", "INFINITI", "INFO", "ING", "INK", "INSTITUTE",
++    "INSURANCE", "INSURE", "INT", "INTERNATIONAL", "INTUIT", "INVESTMENTS", "IO", "IPIRANGA",
++    "IQ", "IR", "IRISH", "IS", "ISMAILI", "IST", "ISTANBUL", "IT", "ITAU", "ITV", "JAGUAR",
++    "JAVA", "JCB", "JE", "JEEP", "JETZT", "JEWELRY", "JIO", "JLL", "JM", "JMP", "JNJ", "JO",
++    "JOBS", "JOBURG", "JOT", "JOY", "JP", "JPMORGAN", "JPRS", "JUEGOS", "JUNIPER", "KAUFEN",
++    "KDDI", "KE", "KERRYHOTELS", "KERRYPROPERTIES", "KFH", "KG", "KH", "KI", "KIA", "KIDS",
++    "KIM", "KINDLE", "KITCHEN", "KIWI", "KM", "KN", "KOELN", "KOMATSU", "KOSHER", "KP", "KPMG",
++    "KPN", "KR", "KRD", "KRED", "KUOKGROUP", "KW", "KY", "KYOTO", "KZ", "LA", "LACAIXA",
++    "LAMBORGHINI", "LAMER", "LAND", "LANDROVER", "LANXESS", "LASALLE", "LAT", "LATINO",
++    "LATROBE", "LAW", "LAWYER", "LB", "LC", "LDS", "LEASE", "LECLERC", "LEFRAK", "LEGAL",
++    "LEGO", "LEXUS", "LGBT", "LI", "LIDL", "LIFE", "LIFEINSURANCE", "LIFESTYLE", "LIGHTING",
++    "LIKE", "LILLY", "LIMITED", "LIMO", "LINCOLN", "LINK", "LIVE", "LIVING", "LK", "LLC", "LLP",
++    "LOAN", "LOANS", "LOCKER", "LOCUS", "LOL", "LONDON", "LOTTE", "LOTTO", "LOVE", "LPL",
++    "LPLFINANCIAL", "LR", "LS", "LT", "LTD", "LTDA", "LU", "LUNDBECK", "LUXE", "LUXURY", "LV",
++    "LY", "MA", "MADRID", "MAIF", "MAISON", "MAKEUP", "MAN", "MANAGEMENT", "MANGO", "MAP",
++    "MARKET", "MARKETING", "MARKETS", "MARRIOTT", "MARSHALLS", "MATTEL", "MBA", "MC",
++    "MCKINSEY", "MD", "ME", "MED", "MEDIA", "MEET", "MELBOURNE", "MEME", "MEMORIAL", "MEN",
++    "MENU", "MERCKMSD", "MG", "MH", "MIAMI", "MICROSOFT", "MIL", "MINI", "MINT", "MIT",
++    "MITSUBISHI", "MK", "ML", "MLB", "MLS", "MM", "MMA", "MN", "MO", "MOBI", "MOBILE", "MODA",
++    "MOE", "MOI", "MOM", "MONASH", "MONEY", "MONSTER", "MORMON", "MORTGAGE", "MOSCOW", "MOTO",
++    "MOTORCYCLES", "MOV", "MOVIE", "MP", "MQ", "MR", "MS", "MSD", "MT", "MTN", "MTR", "MU",
++    "MUSEUM", "MUSIC", "MV", "MW", "MX", "MY", "MZ", "NA", "NAB", "NAGOYA", "NAME", "NAVY",
++    "NBA", "NC", "NE", "NEC", "NET", "NETBANK", "NETFLIX", "NETWORK", "NEUSTAR", "NEW", "NEWS",
++    "NEXT", "NEXTDIRECT", "NEXUS", "NF", "NFL", "NG", "NGO", "NHK", "NI", "NICO", "NIKE",
++    "NIKON", "NINJA", "NISSAN", "NISSAY", "NL", "NO", "NOKIA", "NORTON", "NOW", "NOWRUZ",
++    "NOWTV", "NP", "NR", "NRA", "NRW", "NTT", "NU", "NYC", "NZ", "OBI", "OBSERVER", "OFFICE",
++    "OKINAWA", "OLAYAN", "OLAYANGROUP", "OLLO", "OM", "OMEGA", "ONE", "ONG", "ONL", "ONLINE",
++    "OOO", "OPEN", "ORACLE", "ORANGE", "ORG", "ORGANIC", "ORIGINS", "OSAKA", "OTSUKA", "OTT",
++    "OVH", "PA", "PAGE", "PANASONIC", "PARIS", "PARS", "PARTNERS", "PARTS", "PARTY", "PAY",
++    "PCCW", "PE", "PET", "PF", "PFIZER", "PG", "PH", "PHARMACY", "PHD", "PHILIPS", "PHONE",
++    "PHOTO", "PHOTOGRAPHY", "PHOTOS", "PHYSIO", "PICS", "PICTET", "PICTURES", "PID", "PIN",
++    "PING", "PINK", "PIONEER", "PIZZA", "PK", "PL", "PLACE", "PLAY", "PLAYSTATION", "PLUMBING",
++    "PLUS", "PM", "PN", "PNC", "POHL", "POKER", "POLITIE", "PORN", "POST", "PR", "PRAXI",
++    "PRESS", "PRIME", "PRO", "PROD", "PRODUCTIONS", "PROF", "PROGRESSIVE", "PROMO",
++    "PROPERTIES", "PROPERTY", "PROTECTION", "PRU", "PRUDENTIAL", "PS", "PT", "PUB", "PW", "PWC",
++    "PY", "QA", "QPON", "QUEBEC", "QUEST", "RACING", "RADIO", "RE", "READ", "REALESTATE",
++    "REALTOR", "REALTY", "RECIPES", "RED", "REDUMBRELLA", "REHAB", "REISE", "REISEN", "REIT",
++    "RELIANCE", "REN", "RENT", "RENTALS", "REPAIR", "REPORT", "REPUBLICAN", "REST",
++    "RESTAURANT", "REVIEW", "REVIEWS", "REXROTH", "RICH", "RICHARDLI", "RICOH", "RIL", "RIO",
++    "RIP", "RO", "ROCKS", "RODEO", "ROGERS", "ROOM", "RS", "RSVP", "RU", "RUGBY", "RUHR", "RUN",
++    "RW", "RWE", "RYUKYU", "SA", "SAARLAND", "SAFE", "SAFETY", "SAKURA", "SALE", "SALON",
++    "SAMSCLUB", "SAMSUNG", "SANDVIK", "SANDVIKCOROMANT", "SANOFI", "SAP", "SARL", "SAS", "SAVE",
++    "SAXO", "SB", "SBI", "SBS", "SC", "SCB", "SCHAEFFLER", "SCHMIDT", "SCHOLARSHIPS", "SCHOOL",
++    "SCHULE", "SCHWARZ", "SCIENCE", "SCOT", "SD", "SE", "SEARCH", "SEAT", "SECURE", "SECURITY",
++    "SEEK", "SELECT", "SENER", "SERVICES", "SEVEN", "SEW", "SEX", "SEXY", "SFR", "SG", "SH",
++    "SHANGRILA", "SHARP", "SHELL", "SHIA", "SHIKSHA", "SHOES", "SHOP", "SHOPPING", "SHOUJI",
++    "SHOW", "SI", "SILK", "SINA", "SINGLES", "SITE", "SJ", "SK", "SKI", "SKIN", "SKY", "SKYPE",
++    "SL", "SLING", "SM", "SMART", "SMILE", "SN", "SNCF", "SO", "SOCCER", "SOCIAL", "SOFTBANK",
++    "SOFTWARE", "SOHU", "SOLAR", "SOLUTIONS", "SONG", "SONY", "SOY", "SPA", "SPACE", "SPORT",
++    "SPOT", "SR", "SRL", "SS", "ST", "STADA", "STAPLES", "STAR", "STATEBANK", "STATEFARM",
++    "STC", "STCGROUP", "STOCKHOLM", "STORAGE", "STORE", "STREAM", "STUDIO", "STUDY", "STYLE",
++    "SU", "SUCKS", "SUPPLIES", "SUPPLY", "SUPPORT", "SURF", "SURGERY", "SUZUKI", "SV", "SWATCH",
++    "SWISS", "SX", "SY", "SYDNEY", "SYSTEMS", "SZ", "TAB", "TAIPEI", "TALK", "TAOBAO", "TARGET",
++    "TATAMOTORS", "TATAR", "TATTOO", "TAX", "TAXI", "TC", "TCI", "TD", "TDK", "TEAM", "TECH",
++    "TECHNOLOGY", "TEL", "TEMASEK", "TENNIS", "TEVA", "TF", "TG", "TH", "THD", "THEATER",
++    "THEATRE", "TIAA", "TICKETS", "TIENDA", "TIPS", "TIRES", "TIROL", "TJ", "TJMAXX", "TJX",
++    "TK", "TKMAXX", "TL", "TM", "TMALL", "TN", "TO", "TODAY", "TOKYO", "TOOLS", "TOP", "TORAY",
++    "TOSHIBA", "TOTAL", "TOURS", "TOWN", "TOYOTA", "TOYS", "TR", "TRADE", "TRADING", "TRAINING",
++    "TRAVEL", "TRAVELERS", "TRAVELERSINSURANCE", "TRUST", "TRV", "TT", "TUBE", "TUI", "TUNES",
++    "TUSHU", "TV", "TVS", "TW", "TZ", "UA", "UBANK", "UBS", "UG", "UK", "UNICOM", "UNIVERSITY",
++    "UNO", "UOL", "UPS", "US", "UY", "UZ", "VA", "VACATIONS", "VANA", "VANGUARD", "VC", "VE",
++    "VEGAS", "VENTURES", "VERISIGN", "VERSICHERUNG", "VET", "VG", "VI", "VIAJES", "VIDEO",
++    "VIG", "VIKING", "VILLAS", "VIN", "VIP", "VIRGIN", "VISA", "VISION", "VIVA", "VIVO",
++    "VLAANDEREN", "VN", "VODKA", "VOLVO", "VOTE", "VOTING", "VOTO", "VOYAGE", "VU", "WALES",
++    "WALMART", "WALTER", "WANG", "WANGGOU", "WATCH", "WATCHES", "WEATHER", "WEATHERCHANNEL",
++    "WEBCAM", "WEBER", "WEBSITE", "WED", "WEDDING", "WEIBO", "WEIR", "WF", "WHOSWHO", "WIEN",
++    "WIKI", "WILLIAMHILL", "WIN", "WINDOWS", "WINE", "WINNERS", "WME", "WOLTERSKLUWER",
++    "WOODSIDE", "WORK", "WORKS", "WORLD", "WOW", "WS", "WTC", "WTF", "XBOX", "XEROX", "XIHUAN",
++    "XIN", "XN--11B4C3D", "XN--1CK2E1B", "XN--1QQW23A", "XN--2SCRJ9C", "XN--30RR7Y",
++    "XN--3BST00M", "XN--3DS443G", "XN--3E0B707E", "XN--3HCRJ9C", "XN--3PXU8K", "XN--42C2D9A",
++    "XN--45BR5CYL", "XN--45BRJ9C", "XN--45Q11C", "XN--4DBRK0CE", "XN--4GBRIM", "XN--54B7FTA0CC",
++    "XN--55QW42G", "XN--55QX5D", "XN--5SU34J936BGSG", "XN--5TZM5G", "XN--6FRZ82G",
++    "XN--6QQ986B3XL", "XN--80ADXHKS", "XN--80AO21A", "XN--80AQECDR1A", "XN--80ASEHDB",
++    "XN--80ASWG", "XN--8Y0A063A", "XN--90A3AC", "XN--90AE", "XN--90AIS", "XN--9DBQ2A",
++    "XN--9ET52U", "XN--9KRT00A", "XN--B4W605FERD", "XN--BCK1B9A5DRE4C", "XN--C1AVG",
++    "XN--C2BR7G", "XN--CCK2B3B", "XN--CCKWCXETD", "XN--CG4BKI", "XN--CLCHC0EA0B2G2A9GCD",
++    "XN--CZR694B", "XN--CZRS0T", "XN--CZRU2D", "XN--D1ACJ3B", "XN--D1ALF", "XN--E1A4C",
++    "XN--ECKVDTC9D", "XN--EFVY88H", "XN--FCT429K", "XN--FHBEI", "XN--FIQ228C5HS", "XN--FIQ64B",
++    "XN--FIQS8S", "XN--FIQZ9S", "XN--FJQ720A", "XN--FLW351E", "XN--FPCRJ9C3D", "XN--FZC2C9E2C",
++    "XN--FZYS8D69UVGM", "XN--G2XX48C", "XN--GCKR3F0F", "XN--GECRJ9C", "XN--GK3AT1E",
++    "XN--H2BREG3EVE", "XN--H2BRJ9C", "XN--H2BRJ9C8C", "XN--HXT814E", "XN--I1B6B1A6A2E",
++    "XN--IMR513N", "XN--IO0A7I", "XN--J1AEF", "XN--J1AMH", "XN--J6W193G", "XN--JLQ480N2RG",
++    "XN--JVR189M", "XN--KCRX77D1X4A", "XN--KPRW13D", "XN--KPRY57D", "XN--KPUT3I", "XN--L1ACC",
++    "XN--LGBBAT1AD8J", "XN--MGB9AWBF", "XN--MGBA3A3EJT", "XN--MGBA3A4F16A", "XN--MGBA7C0BBN0A",
++    "XN--MGBAAM7A8H", "XN--MGBAB2BD", "XN--MGBAH1A3HJKRD", "XN--MGBAI9AZGQP6J",
++    "XN--MGBAYH7GPA", "XN--MGBBH1A", "XN--MGBBH1A71E", "XN--MGBC0A9AZCG", "XN--MGBCA7DZDO",
++    "XN--MGBCPQ6GPA1A", "XN--MGBERP4A5D4AR", "XN--MGBGU82A", "XN--MGBI4ECEXP", "XN--MGBPL2FH",
++    "XN--MGBT3DHD", "XN--MGBTX2B", "XN--MGBX4CD0AB", "XN--MIX891F", "XN--MK1BU44C",
++    "XN--MXTQ1M", "XN--NGBC5AZD", "XN--NGBE9E0A", "XN--NGBRX", "XN--NODE", "XN--NQV7F",
++    "XN--NQV7FS00EMA", "XN--NYQY26A", "XN--O3CW4H", "XN--OGBPF8FL", "XN--OTU796D", "XN--P1ACF",
++    "XN--P1AI", "XN--PGBS0DH", "XN--PSSY2U", "XN--Q7CE6A", "XN--Q9JYB4C", "XN--QCKA1PMC",
++    "XN--QXA6A", "XN--QXAM", "XN--RHQV96G", "XN--ROVU88B", "XN--RVC1E0AM3E", "XN--S9BRJ9C",
++    "XN--SES554G", "XN--T60B56A", "XN--TCKWE", "XN--TIQ49XQYJ", "XN--UNUP4Y",
++    "XN--VERMGENSBERATER-CTB", "XN--VERMGENSBERATUNG-PWB", "XN--VHQUV", "XN--VUQ861B",
++    "XN--W4R85EL8FHU5DNRA", "XN--W4RS40L", "XN--WGBH1C", "XN--WGBL6A", "XN--XHQ521B",
++    "XN--XKC2AL3HYE2A", "XN--XKC2DL3A5EE0H", "XN--Y9A3AQ", "XN--YFRO4I67O", "XN--YGBI2AMMX",
++    "XN--ZFR164B", "XXX", "XYZ", "YACHTS", "YAHOO", "YAMAXUN", "YANDEX", "YE", "YODOBASHI",
++    "YOGA", "YOKOHAMA", "YOU", "YOUTUBE", "YT", "YUN", "ZA", "ZAPPOS", "ZARA", "ZERO", "ZIP",
++    "ZM", "ZONE", "ZUERICH", "ZW",
++))
++
++CODES_1 = frozenset(("1", "7",))
++CODES_2 = frozenset((
++    "20", "27", "30", "31", "32", "33", "34", "36", "39", "40", "41", "43", "44", "45", "46",
++    "47", "48", "49", "51", "52", "53", "54", "55", "56", "57", "58", "60", "61", "62", "63",
++    "64", "65", "66", "81", "82", "84", "86", "90", "91", "92", "93", "94", "95", "98",
++))
++CODES_3 = frozenset((
++    "211", "212", "213", "216", "218", "220", "221", "222", "223", "224", "225", "226", "227",
++    "228", "229", "230", "231", "232", "233", "234", "235", "236", "237", "238", "239", "240",
++    "241", "242", "243", "244", "245", "248", "249", "250", "251", "252", "253", "254", "255",
++    "256", "257", "258", "260", "261", "262", "263", "264", "265", "267", "268", "269", "291",
++    "297", "298", "350", "351", "352", "353", "354", "355", "356", "357", "358", "359", "370",
++    "371", "372", "374", "375", "376", "377", "378", "379", "380", "381", "382", "383", "385",
++    "386", "387", "389", "420", "421", "423", "500", "501", "502", "503", "504", "505", "506",
++    "507", "509", "591", "592", "593", "594", "595", "597", "598", "599", "670", "673", "674",
++    "675", "676", "677", "678", "679", "680", "682", "683", "685", "686", "687", "688", "689",
++    "691", "692", "850", "852", "853", "855", "856", "880", "886", "960", "961", "962", "963",
++    "964", "965", "966", "967", "968", "970", "971", "972", "973", "974", "975", "976", "977",
++    "992", "993", "994", "995", "996", "998",
++))
+diff --git a/pocket_tts_wyoming/engine.py b/pocket_tts_wyoming/engine.py
+index 7641905..707da4f 100644
+--- a/pocket_tts_wyoming/engine.py
++++ b/pocket_tts_wyoming/engine.py
+@@ -23,6 +23,7 @@ from pocket_tts.models.tts_model import TTSModel, export_model_state
+ from pocket_tts.utils.config import CONFIGS_DIR
+ 
+ from pocket_tts_wyoming.config import Settings
++from pocket_tts_wyoming.text_rewrites import normalize_for_tts
+ from pocket_tts_wyoming.voices import VoiceError, VoiceInfo, VoiceRegistry
+ 
+ _LOGGER = logging.getLogger(__name__)
+@@ -356,6 +357,9 @@ class TtsEngine:
+         return self._silence(self.settings.trailing_silence_ms)
+ 
+     def prepare_text(self, text: str) -> str:
++        # Numbers, prices, URLs and similar are rewritten into speakable text first
++        # (PTTS_NORMALIZE / PTTS_REWRITES, see text_rewrites.py).
++        text = normalize_for_tts(text, self.settings.language_tag.split("-")[0])
+         cleaned = " ".join(text.strip().split())
+         punctuation = self.settings.auto_punctuation
+         if cleaned and punctuation and cleaned[-1] not in punctuation:
+diff --git a/pocket_tts_wyoming/text_rewrites.py b/pocket_tts_wyoming/text_rewrites.py
+new file mode 100644
+index 0000000..6c36d00
+--- /dev/null
++++ b/pocket_tts_wyoming/text_rewrites.py
+@@ -0,0 +1,910 @@
++"""Text normalization for TTS: a Python port of the xn-ptts preprocessor.
++
++Ported from vendor/xn-ptts/ptts/src/preprocess{.rs,/rewrite/*.rs} in
++marco-taylor/pocket-tts-german-wyoming, which vendors gradium-ai/xn-ptts
++(MIT OR Apache-2.0). The behaviour follows the Rust code rule for rule, quirks included, and was
++checked against the compiled Rust original with a differential test.
++
++What it does to a text before it reaches the Pocket TTS tokenizer:
++
++* a character pass: typographic quotes, dashes, bullets, arrows and emoji are dropped or folded;
++  ``=``, ``@`` and ``+`` are spelled out in the language; ``;``, parentheses and a ``:`` next to
++  whitespace become commas;
++* word rewrites ("rules"), the first rule that claims a word wins:
++  numbers, currency, dashed-digits, emails, urls  (on by default)
++  phones, times, dates                             (opt-in)
++
++Numbers below 1000 and years stay digits on purpose: the model reads those itself. Larger ones
++get scale words ("1234" -> "ein Tausend 234").
++"""
++
++from __future__ import annotations
++
++import os
++import re
++import string
++import unicodedata
++from functools import lru_cache
++from typing import Callable, Optional
++
++from ._rewrite_data import CODES_1, CODES_2, CODES_3, TLDS
++
++# --------------------------------------------------------------------------------------------
++# Languages
++# --------------------------------------------------------------------------------------------
++
++LANGS = ("en", "fr", "de", "es", "pt")
++
++# at, plus, equals, colon, slash, dash, dot, underscore
++_SPECIAL = {
++    "en": dict(at="at", plus="plus", equals="equals", colon="colon", slash="slash",
++               dash="dash", dot="dot", underscore="underscore"),
++    "fr": dict(at="arobaze", plus="plus", equals="égal", colon="deux-points", slash="slash",
++               dash="tiret", dot="point", underscore="underscore"),
++    "de": dict(at="ät", plus="Plus", equals="Gleich", colon="Doppelpunkt", slash="Slash",
++               dash="Bindestrich", dot="Punkt", underscore="Unterstrich"),
++    "es": dict(at="arroba", plus="mas", equals="igual", colon="dos-puntos", slash="slash",
++               dash="guion", dot="punto", underscore="guion bajo"),
++    "pt": dict(at="arroba", plus="mais", equals="igual", colon="dois-pontos", slash="slash",
++               dash="hifen", dot="ponto", underscore="underscore"),
++}
++
++_DECIMAL = {"en": "point", "fr": "virgule", "de": "Komma", "es": "coma", "pt": "vírgula"}
++
++
++def parse_lang(value: str) -> str:
++    lang = value.strip().lower()
++    if lang not in LANGS:
++        raise ValueError(
++            f"unsupported language code: {value}; expected en, fr, de, es, pt, or none to skip "
++            "normalization"
++        )
++    return lang
++
++
++# --------------------------------------------------------------------------------------------
++# Small helpers (rewrite.rs)
++# --------------------------------------------------------------------------------------------
++
++_PUNCTUATION = "!?.:,;…"
++_DIGITS = "0123456789"
++_ASCII_PUNCT = string.punctuation
++_ASCII_ALNUM = string.ascii_letters + string.digits
++
++# Rust's char::is_whitespace (Unicode White_Space), which differs from str.isspace().
++_WHITESPACE = frozenset(
++    "\t\n\v\f\r \u0085      　"
++    + "".join(chr(c) for c in range(0x2000, 0x200B))
++)
++
++
++def _is_ws(c: str) -> bool:
++    return c in _WHITESPACE
++
++
++def _suffix(rest: str) -> Optional[str]:
++    """The trailing punctuation a rule carries through, or None when `rest` is anything else."""
++    return rest if all(c in _PUNCTUATION for c in rest) else None
++
++
++def _split_suffix(word: str) -> tuple[str, str]:
++    body = word.rstrip(_PUNCTUATION)
++    return body, word[len(body):]
++
++
++def _digits(s: str, lo: int, hi: Optional[int]) -> Optional[tuple[str, str]]:
++    n = 0
++    while n < len(s) and s[n] in _DIGITS:
++        n += 1
++    if hi is not None:
++        n = min(n, hi)
++    return (s[:n], s[n:]) if n >= lo else None
++
++
++def _all_digits(s: str) -> bool:
++    return bool(s) and all(c in _DIGITS for c in s)
++
++
++def _spell_short(word: str) -> str:
++    """Two-letter parts of an address spelled out: "fr" -> "F-R", "www" -> "W-W-W"."""
++    if word in ("www", "WWW"):
++        return "W-W-W"
++    if len(word) == 2 and all(ord(c) < 128 for c in word):
++        return f"{word[0].upper()}-{word[1].upper()}"
++    return word
++
++
++# --------------------------------------------------------------------------------------------
++# numbers.rs
++# --------------------------------------------------------------------------------------------
++
++_SCALES = {
++    "en": [(10**9, "billion", "billion"), (10**6, "million", "million"),
++           (1000, "thousand", "thousand")],
++    "fr": [(10**9, "milliard", "milliards"), (10**6, "million", "millions"),
++           (1000, "mille", "mille")],
++    "de": [(10**9, "Milliarde", "Milliarden"), (10**6, "Million", "Millionen"),
++           (1000, "Tausend", "Tausend")],
++    "es": [(10**9, "mil millones", "mil millones"), (10**6, "millón", "millones"),
++           (1000, "mil", "mil")],
++    "pt": [(10**9, "bilhão", "bilhões"), (10**6, "milhão", "milhões"), (1000, "mil", "mil")],
++}
++
++
++def _number_words(word: str, lang: str) -> Optional[tuple[str, str]]:
++    """What the numbers rule reads `word` as, and the trailing punctuation it carries through."""
++    if word[:1] == "0" and len(word) > 1 and word[1] in _DIGITS:
++        return None
++    # English groups thousands with commas and marks decimals with a dot. French does neither.
++    # The other three mark decimals with a comma and may group with dots, but a dot only groups
++    # when every group after the first has three digits.
++    group: Optional[str]
++    if lang == "en":
++        group, point = ",", "."
++    elif lang == "fr":
++        group, point = None, ","
++    else:
++        integer = word.rsplit(",", 1)[0] if "," in word else word
++        grouped = "." in integer and all(
++            i == 0 or len(g.encode()) == 3 for i, g in enumerate(integer.split("."))
++        )
++        group, point = ("." if grouped else None), ","
++    negative = word.startswith("-")
++    rest = word[1:] if negative else word
++    end = 0
++    while end < len(rest) and (rest[end] in _DIGITS or rest[end] == group):
++        end += 1
++    integer = rest[:end]
++    if group is not None:
++        integer = integer.rstrip(group)
++    if not integer:
++        return None
++    rest = rest[len(integer):]
++    decimal = None
++    if rest.startswith(point):
++        after = rest[1:]
++        n = 0
++        while n < len(after) and after[n] in _DIGITS:
++            n += 1
++        if n > 0:
++            decimal, rest = after[:n], after[n:]
++    suffix = _suffix(rest)
++    if suffix is None:
++        return None
++    digits = "".join(c for c in integer if c in _DIGITS)
++    if not digits:
++        return None
++    value = int(digits)
++    if value >= 1_000_000_000_000:
++        return None
++    if value < 1000 or 1900 <= value < 2100:
++        words = str(value)
++    else:
++        parts = []
++        for div, one, many in _SCALES[lang]:
++            count = (value // div) % 1000
++            if count == 0:
++                continue
++            if count == 1:
++                if div == 1000 and lang in ("fr", "es", "pt"):
++                    # "mille" and "mil" are numeral adjectives: no "1" in front of them.
++                    parts.append(one)
++                elif lang == "de" and div == 1000:
++                    # A bare "1" would be read "eins": inflect the count like an article.
++                    parts.append(f"ein {one}")
++                elif lang == "de":
++                    parts.append(f"eine {one}")
++                else:
++                    parts.append(f"1 {one}")
++            else:
++                parts.append(f"{count} {many}")
++        if value % 1000 != 0:
++            parts.append(str(value % 1000))
++        words = " ".join(parts)
++    if decimal is not None:
++        words = f"{words} {_DECIMAL[lang]} {decimal}"
++    if negative:
++        minus = {"fr": "moins", "es": "menos", "pt": "menos"}.get(lang, "minus")
++        words = f"{minus} {words}"
++    return words, suffix
++
++
++def _numbers(word: str, lang: str) -> Optional[str]:
++    result = _number_words(word, lang)
++    return None if result is None else result[0] + result[1]
++
++
++# --------------------------------------------------------------------------------------------
++# currency.rs
++# --------------------------------------------------------------------------------------------
++
++_CURRENCY_SYMBOLS = "$€£"
++
++
++def _currency_name(symbol: str, lang: str) -> tuple[str, str]:
++    """The currency's name in `lang`, singular and plural."""
++    if symbol == "$":
++        if lang in ("en", "fr"):
++            return "dollar", "dollars"
++        if lang == "de":
++            return "Dollar", "Dollar"
++        return "dólar", "dólares"
++    if symbol == "€":
++        return ("Euro", "Euro") if lang == "de" else ("euro", "euros")
++    return {
++        "en": ("pound", "pounds"),
++        "fr": ("livre", "livres"),
++        "de": ("Pfund", "Pfund"),
++        "es": ("libra", "libras"),
++        "pt": ("libra", "libras"),
++    }[lang]
++
++
++def _with_name(amount: str, name: str, lang: str) -> str:
++    """`amount` followed by the currency's name, with a linking "de" after a scale noun."""
++    nouns = {
++        "fr": ("million", "millions", "milliard", "milliards"),
++        "es": ("millón", "millones"),
++        "pt": ("milhão", "milhões", "bilhão", "bilhões"),
++    }.get(lang, ())
++    if not any(amount.endswith(noun) for noun in nouns):
++        return f"{amount} {name}"
++    if lang == "fr" and name[:1] in ("a", "e", "i", "o", "u", "é"):
++        return f"{amount} d'{name}"
++    return f"{amount} de {name}"
++
++
++def _with_cents(amount: str, symbol: str, lang: str) -> Optional[str]:
++    """`amount` read as whole units and cents, when it has exactly two decimals (en and fr)."""
++    if lang == "en":
++        if "." not in amount:
++            return None
++        whole, cents = amount.rsplit(".", 1)
++        groups = whole.split(",")
++        if not (
++            _all_digits(whole)
++            or all(
++                _all_digits(g) and (len(g) <= 3 if i == 0 else len(g) == 3)
++                for i, g in enumerate(groups)
++            )
++        ):
++            return None
++    elif lang == "fr":
++        if "," not in amount:
++            return None
++        whole, cents = amount.rsplit(",", 1)
++        if not _all_digits(whole):
++            return None
++    else:
++        return None
++    if len(cents) != 2 or not _all_digits(cents):
++        return None
++    result = _number_words(whole, lang)
++    if result is None:
++        return None
++    whole_words = result[0]
++    one, many = _currency_name(symbol, lang)
++    units = _with_name(whole_words, one if whole_words == "1" else many, lang)
++    if cents == "00":
++        return units
++    # "05" is read "5". The subdivision is always plural, and English says cents even for
++    # pounds.
++    if cents.startswith("0"):
++        cents = cents[1:]
++    if lang == "fr":
++        and_, cent = "et", ("centimes" if symbol == "€" else "cents")
++    else:
++        and_, cent = "and", "cents"
++    if whole_words == "0":
++        return f"{cents} {cent}"
++    return f"{units} {and_} {cents} {cent}"
++
++
++def _currency(word: str, lang: str) -> Optional[str]:
++    body, suffix = _split_suffix(word)
++    # "-$500" reads as "$-500" does.
++    if body.startswith("-") and len(body) > 1 and body[1] in _CURRENCY_SYMBOLS:
++        return _currency(f"{body[1]}-{body[2:]}{suffix}", lang)
++    # The symbol leads or trails, never both: "$5€" is not an amount.
++    if body and body[0] in _CURRENCY_SYMBOLS:
++        symbol, amount = body[0], body[1:]
++    elif body and body[-1] in _CURRENCY_SYMBOLS:
++        symbol, amount = body[-1], body[:-1]
++    else:
++        return None
++    spoken = _with_cents(amount, symbol, lang)
++    if spoken is not None:
++        return f"{spoken}{suffix}"
++    result = _number_words(amount, lang)
++    if result is None:
++        return None
++    # Always the plural, even for 1: "$1" reads "1 dollars". A quirk kept from the original.
++    _, name = _currency_name(symbol, lang)
++    return f"{_with_name(result[0], name, lang)}{suffix}"
++
++
++# --------------------------------------------------------------------------------------------
++# dashed_digits.rs
++# --------------------------------------------------------------------------------------------
++
++
++def _is_sep(c: str) -> bool:
++    return c == "-" or c == "_"
++
++
++def _looks_like_date(groups: list[tuple[str, Optional[str]]]) -> bool:
++    def day_month(x: str, y: str) -> bool:
++        if len(x) > 2 or len(y) > 2:
++            return False
++        a, b = int(x), int(y)
++        return (1 <= a <= 31 and 1 <= b <= 12) or (1 <= a <= 12 and 1 <= b <= 31)
++
++    if len(groups) != 3:
++        return False
++    (a, _), (b, _), (c, _) = groups
++    return (len(a) == 4 and day_month(b, c)) or (len(c) in (4, 2) and day_month(a, b))
++
++
++def _dashed_digits(word: str, lang: str) -> Optional[str]:
++    body, suffix = _split_suffix(word)
++    if not all(c in _DIGITS or _is_sep(c) for c in body):
++        return None
++    if sum(1 for c in body if _is_sep(c)) < 2:
++        return None
++    # Cut at the separators; a leading, trailing or doubled separator declines the word.
++    groups: list[tuple[str, Optional[str]]] = []
++    start = 0
++    for i, c in enumerate(body):
++        if _is_sep(c):
++            if i == start:
++                return None
++            groups.append((body[start:i], c))
++            start = i + 1
++    if start == len(body):
++        return None
++    groups.append((body[start:], None))
++    # Only a dashed sequence can be a date: the underscores of "2024_05_12" should be heard.
++    if "_" not in body and _looks_like_date(groups):
++        return None
++    words: list[str] = []
++    for group, sep in groups:
++        if len(group) >= 4:
++            words.extend(group)
++        else:
++            words.append(group)
++        if sep == "_":
++            words.append(_SPECIAL[lang]["underscore"])
++    return " ".join(words) + suffix
++
++
++# --------------------------------------------------------------------------------------------
++# emails.rs / urls.rs
++# --------------------------------------------------------------------------------------------
++
++
++def _speak(part: str, words: list[str], spoken: Callable[[str], Optional[str]],
++           spell: bool = False) -> None:
++    """Push the words of `part`, each separator `spoken` has a word for replaced by that word."""
++    start = 0
++    for i, c in enumerate(part):
++        word = spoken(c)
++        if word is not None:
++            if start < i:
++                words.append(_spell_short(part[start:i]) if spell else part[start:i])
++            words.append(word)
++            start = i + 1
++    if start < len(part):
++        words.append(_spell_short(part[start:]) if spell else part[start:])
++
++
++def _email_label(s: str) -> Optional[tuple[str, str]]:
++    n = 0
++    while n < len(s) and (s[n] in _ASCII_ALNUM or s[n] == "-"):
++        n += 1
++    return (s[:n], s[n:]) if n > 0 else None
++
++
++def _emails(word: str, lang: str) -> Optional[str]:
++    if "@" not in word:
++        return None
++    user, rest = word.split("@", 1)
++    if not user or not all(c in _ASCII_ALNUM or c in "-_.+" for c in user):
++        return None
++    first = _email_label(rest)
++    if first is None:
++        return None
++    label, rest = first
++    labels = [label]
++    while rest.startswith("."):
++        nxt = _email_label(rest[1:])
++        if nxt is None:
++            break
++        labels.append(nxt[0])
++        rest = nxt[1]
++    suffix = _suffix(rest)
++    if suffix is None or len(labels) < 2:
++        return None
++    tld, domain = labels[-1], labels[:-1]
++    sc = _SPECIAL[lang]
++    words: list[str] = []
++    _speak(user, words, {"-": sc["dash"], ".": sc["dot"], "+": sc["plus"],
++                         "_": sc["underscore"]}.get)
++    words.append(sc["at"])
++    for i, label in enumerate(domain):
++        if i > 0:
++            words.append(sc["dot"])
++        _speak(label, words, {"-": sc["dash"]}.get)
++    words.append(sc["dot"])
++    return f"{' '.join(words)} {_spell_short(tld)}{suffix}"
++
++
++def _run(s: str, keep: Callable[[str], bool]) -> Optional[tuple[str, str]]:
++    n = 0
++    while n < len(s) and keep(s[n]):
++        n += 1
++    return (s[:n], s[n:]) if n > 0 else None
++
++
++def _is_tld(label: str) -> bool:
++    return label.upper() in TLDS
++
++
++def _urls(word: str, lang: str) -> Optional[str]:
++    sc = _SPECIAL[lang]
++    words: list[str] = []
++    if word.startswith("https://"):
++        words.append("H-T-T-P-S")
++        rest = word[len("https://"):]
++    elif word.startswith("http://"):
++        words.append("H-T-T-P")
++        rest = word[len("http://"):]
++    else:
++        rest = word
++    if words:
++        words.extend([sc["colon"], sc["slash"], sc["slash"]])
++
++    def keep(c: str) -> bool:
++        return c.isalnum() or c == "-"
++
++    first = _run(rest, keep)
++    if first is None:
++        return None
++    label, rest = first
++    labels = [label]
++    while rest.startswith("."):
++        nxt = _run(rest[1:], keep)
++        if nxt is None:
++            break
++        labels.append(nxt[0])
++        rest = nxt[1]
++    path_run = _run(rest, lambda c: c.isalnum() or c == "-" or c == "/")
++    if path_run is not None:
++        path, rest = path_run
++    else:
++        path = None
++    suffix = _suffix(rest)
++    if suffix is None:
++        return None
++    tld = labels[-1]
++    if len(labels) < 2 or not _is_tld(tld):
++        return None
++    capitalized = any(c.isupper() for c in tld) and any(c.islower() for c in tld)
++    if capitalized and not words and labels[0].lower() != "www":
++        return None
++
++    def spoken(c: str) -> Optional[str]:
++        if c == "-":
++            return sc["dash"]
++        if c == "/":
++            return sc["slash"]
++        if c in _DIGITS:
++            return c
++        return None
++
++    for i, label in enumerate(labels):
++        if i > 0:
++            words.append(sc["dot"])
++        _speak(label, words, spoken, spell=True)
++    if path is not None:
++        _speak(path, words, spoken, spell=True)
++    return " ".join(words) + suffix
++
++
++# --------------------------------------------------------------------------------------------
++# times.rs / dates.rs
++# --------------------------------------------------------------------------------------------
++
++
++def _parse_time(word: str, separators: str) -> Optional[tuple[str, str, str, str]]:
++    first = _digits(word, 1, 2)
++    if first is None:
++        return None
++    hour, rest = first
++    if not rest or rest[0] not in separators:
++        return None
++    separator = rest[0]
++    second = _digits(rest[1:], 2, 4)
++    if second is None:
++        return None
++    minutes, rest = second
++    if len(hour) == 2 and hour.startswith("0"):
++        hour = hour[1:]
++    return hour, minutes, separator, rest
++
++
++def _times(word: str, lang: str) -> Optional[str]:
++    if lang == "en":
++        parsed = _parse_time(word, ":.")
++        if parsed is None:
++            return None
++        hour, minutes, separator, rest = parsed
++        meridiem = ""
++        for m in ("AM", "PM", "am", "pm"):
++            if rest.startswith(m):
++                meridiem, rest = m, rest[len(m):]
++                break
++        suffix = _suffix(rest)
++        if suffix is None:
++            return None
++        if separator == "." and not meridiem:
++            return None
++        time = hour if minutes == "00" else f"{hour}-{minutes}"
++        return f"{time}{suffix}" if not meridiem else f"{time} {meridiem.upper()}{suffix}"
++    if lang == "fr":
++        parsed = _parse_time(word, ":hH")
++        if parsed is None:
++            return None
++        hour, minutes, _, rest = parsed
++        suffix = _suffix(rest)
++        return None if suffix is None else f"{hour}h{minutes}{suffix}"
++    if lang == "de":
++        parsed = _parse_time(word, ":.")
++        if parsed is None:
++            return None
++        hour, minutes, _, rest = parsed
++        suffix = _suffix(rest)
++        if suffix is None:
++            return None
++        return f"{hour} Uhr{suffix}" if minutes == "00" else f"{hour} Uhr {minutes}{suffix}"
++    return None
++
++
++def _dates(word: str, lang: str) -> Optional[str]:
++    first = _digits(word, 1, 2)
++    if first is None or not first[1].startswith("/"):
++        return None
++    day = first[0]
++    second = _digits(first[1][1:], 1, 2)
++    if second is None:
++        return None
++    month, rest = second
++    year = None
++    if rest.startswith("/"):
++        y = _digits(rest[1:], 2, 4)
++        if y is not None:
++            year, rest = y
++    suffix = _suffix(rest)
++    if suffix is None:
++        return None
++    if year is None:
++        return f"{day}-{month}{suffix}"
++    return f"{day}-{month} {year}{suffix}"
++
++
++# --------------------------------------------------------------------------------------------
++# phones.rs
++# --------------------------------------------------------------------------------------------
++
++
++def _group(number: str, lens: list[int], then: int, dashed: bool, lang: str) -> str:
++    groups: list[str] = []
++    group: list[str] = []
++    for digit in number:
++        group.append("zero" if (dashed and lang == "en" and digit == "0") else digit)
++        if len(group) >= (lens[len(groups)] if len(groups) < len(lens) else then):
++            groups.append(("-" if dashed else "").join(group))
++            group = []
++    if group:
++        groups.append(("-" if dashed else "").join(group))
++    return " ".join(groups)
++
++
++def _uk(number: str, lang: str) -> str:
++    zero = 1 if number.startswith("0") else 0
++    if number[zero:].startswith("2"):
++        return _group(number, [2 + zero, 4, 4], 4, True, lang)
++    return _group(number, [3 + zero, 3, 4], 4, True, lang)
++
++
++def _de_phone(number: str, lang: str) -> str:
++    zero = 1 if number.startswith("0") else 0
++    national = number[zero:]
++    if national.startswith(("15", "16", "17")):
++        return _group(number, [2 + zero, 1, 1], 2, True, lang)
++    if national.startswith(("30", "40", "69")):
++        return _group(number, [2 + zero], 2, True, lang)
++    return _group(number, [3 + zero], 2, True, lang)
++
++
++def _country_code(number: str) -> Optional[tuple[str, str]]:
++    for i, codes in enumerate((CODES_1, CODES_2, CODES_3)):
++        if len(number) < i + 1:
++            continue
++        code, rest = number[: i + 1], number[i + 1:]
++        if code in codes:
++            return code, rest
++    return None
++
++
++def _phones(word: str, lang: str) -> Optional[str]:
++    international = word.startswith("+")
++    rest = word[1:] if international else word
++    first = _digits(rest, 1, None)
++    if first is None:
++        return None
++    number, rest = first
++    suffix = _suffix(rest)
++    if suffix is None:
++        return None
++    if international:
++        if len(number) < 6:
++            return None
++        cc = _country_code(number)
++        if cc is None:
++            return None
++        code, number = cc
++        if code == "1":
++            spoken = _group(number, [3, 3, 4], 3, True, lang)
++        elif code in ("34", "351"):
++            spoken = _group(number, [3, 3, 3], 3, True, lang)
++        elif code == "44":
++            spoken = _uk(number, lang)
++        elif code == "49":
++            spoken = _de_phone(number, lang)
++        else:
++            # French numbers among them: in pairs, read as numbers in French and digit by digit
++            # in the other languages.
++            spoken = _group(number, [2 - len(number) % 2], 2, lang != "fr", lang)
++        spoken = f"{_SPECIAL[lang]['plus']} {code} {spoken}"
++    else:
++        if not number.startswith("0"):
++            return None
++        if lang == "fr" and len(number) == 10:
++            spoken = _group(number, [], 2, False, lang)
++        elif lang == "en" and len(number) == 11:
++            spoken = _uk(number, lang)
++        elif lang == "de" and len(number) in (10, 11):
++            spoken = _de_phone(number, lang)
++        else:
++            return None
++    return f"{spoken}{suffix}"
++
++
++# --------------------------------------------------------------------------------------------
++# Rules (rewrite.rs)
++# --------------------------------------------------------------------------------------------
++
++# Every rule, in the order they are tried, and whether the default set runs it. Phone numbers,
++# times and dates are left out of the defaults: "1/2" is as often a fraction as a date, and a run
++# of digits as often a quantity as a phone number.
++_RULES: list[tuple[str, Callable[[str, str], Optional[str]], bool]] = [
++    ("numbers", _numbers, True),
++    ("currency", _currency, True),
++    ("dashed-digits", _dashed_digits, True),
++    ("emails", _emails, True),
++    ("urls", _urls, True),
++    ("phones", _phones, False),
++    ("times", _times, False),
++    ("dates", _dates, False),
++]
++
++RULE_NAMES = tuple(name for name, _, _ in _RULES)
++DEFAULT: frozenset[str] = frozenset(name for name, _, default in _RULES if default)
++ALL: frozenset[str] = frozenset(RULE_NAMES)
++NONE: frozenset[str] = frozenset()
++
++
++def parse_rules(spec: str) -> frozenset[str]:
++    """`default`, `all`, `none`, or a comma-separated list of rule names."""
++    s = spec.strip().lower()
++    if s == "default":
++        return DEFAULT
++    if s == "all":
++        return ALL
++    if s in ("none", "off"):
++        return NONE
++    chosen = set()
++    for name in s.split(","):
++        name = name.strip()
++        if name not in RULE_NAMES:
++            raise ValueError(
++                f"unknown rewrite rule: {name}; expected default, all, none, or any of: "
++                + ", ".join(RULE_NAMES)
++            )
++        chosen.add(name)
++    return frozenset(chosen)
++
++
++def rewrite_word(word: str, lang: str, rules: frozenset[str]) -> Optional[str]:
++    """Rewrite `word` under `rules`, or None when no rule claims it."""
++    for name, rule, _ in _RULES:
++        if name in rules:
++            result = rule(word, lang)
++            if result is not None:
++                return result
++    return None
++
++
++# --------------------------------------------------------------------------------------------
++# Character pass and word loop (preprocess.rs)
++# --------------------------------------------------------------------------------------------
++
++_DOUBLE_QUOTES = frozenset("»«‹›“”„‟″‶⹂❝❞❠〝〞〟＂")
++_SINGLE_QUOTES = frozenset("‘’‚‛′‵❛❜❟＇ʼʻʹ´`")
++
++
++def _is_emoji(c: str) -> bool:
++    o = ord(c)
++    return 0x1F600 <= o <= 0x1FAFF or 0x2600 <= o <= 0x27BF or 0x1F1E6 <= o <= 0x1F1FF
++
++
++class _Appender:
++    """Character sink that keeps the output free of punctuation pile-ups: a `.` or `,` swallows
++    any whitespace and punctuation right before it, and runs of whitespace collapse."""
++
++    def __init__(self) -> None:
++        self.buf: list[str] = []
++
++    def _keeps(self, last: str) -> bool:
++        if last in "\"'@+":
++            return True
++        if last == "$":
++            return len(self.buf) >= 2 and self.buf[-2] in _DIGITS
++        return False
++
++    def push(self, c: str) -> None:
++        if c == "." or c == ",":
++            while self.buf and (
++                _is_ws(self.buf[-1])
++                or (self.buf[-1] in _ASCII_PUNCT and not self._keeps(self.buf[-1]))
++            ):
++                self.buf.pop()
++        self.buf.append(c)
++
++    def push_str(self, s: str) -> None:
++        for c in s:
++            self.push(c)
++
++    def push_whitespace(self) -> None:
++        if self.buf and not _is_ws(self.buf[-1]):
++            self.push(" ")
++
++    def pop_whitespace(self) -> None:
++        while self.buf and _is_ws(self.buf[-1]):
++            self.buf.pop()
++
++    def push_spoken(self, word: str) -> None:
++        self.push_whitespace()
++        self.push_str(word)
++        self.push_whitespace()
++
++    def into_string(self) -> str:
++        self.pop_whitespace()
++        return "".join(self.buf)
++
++
++def _spell_symbols(word: str, lang: str, rules: frozenset[str]) -> str:
++    """Spell out the `@` and `+` of a word no rule claimed, then give the pieces another turn at
++    the rules: "1500+20" reads "1 Tausend 500 Plus 20"."""
++    if "@" not in word and "+" not in word:
++        return word
++    sc = _SPECIAL[lang]
++    res = _Appender()
++    for c in word:
++        if c == "@":
++            res.push_spoken(sc["at"])
++        elif c == "+":
++            res.push_spoken(sc["plus"])
++        else:
++            res.push(c)
++    text = res.into_string()
++    out = []
++    for w in text.split(" "):
++        rewritten = rewrite_word(w, lang, rules)
++        out.append(w if rewritten is None else rewritten)
++    return " ".join(out)
++
++
++def normalize_text(text: str, lang: str, rules: frozenset[str] = DEFAULT) -> str:
++    """Rewrite `text` into the character set the model was trained on, then apply `rules` word
++    by word."""
++    sc = _SPECIAL[lang]
++    res = _Appender()
++    prev: Optional[str] = None
++    n = len(text)
++    for i, c in enumerate(text):
++        nxt = text[i + 1] if i + 1 < n else None
++        if c in _DOUBLE_QUOTES:
++            res.push('"')
++        elif c in _SINGLE_QUOTES:
++            res.push("'")
++        elif c in "‐‑‒―":
++            res.push("-")
++        elif c in "–*—[]{}":
++            res.push_whitespace()
++        elif c in "•‣◦·→←↑↓➡➜":
++            res.push_whitespace()
++        elif c == "…":
++            res.push(".")
++        elif c == "=":
++            res.push_spoken(sc["equals"])
++        elif (
++            c == ":"
++            and prev is not None and not _is_ws(prev)
++            and nxt is not None and not _is_ws(nxt)
++        ):
++            res.push(":")
++        elif c in ";:()":
++            res.pop_whitespace()
++            res.push(",")
++            res.push_whitespace()
++        elif _is_emoji(c) or unicodedata.category(c) == "Cc" or _is_ws(c):
++            res.push_whitespace()
++        else:
++            res.push(c)
++        prev = c
++    out = []
++    for word in res.into_string().split(" "):
++        rewritten = rewrite_word(word, lang, rules)
++        out.append(_spell_symbols(word, lang, rules) if rewritten is None else rewritten)
++    return " ".join(out)
++
++
++# --------------------------------------------------------------------------------------------
++# Glue for the Wyoming handler
++# --------------------------------------------------------------------------------------------
++
++_TRUE = ("1", "true", "yes", "on")
++
++_DE_SYMBOLS = {"°C": "Grad Celsius", "°F": "Grad Fahrenheit", "°": "Grad", "%": "Prozent",
++               "€": "Euro"}
++_DE_SYMBOL_RE = re.compile(r"(?<=\d)\s?(°C|°F|°|%|€)(?!\w)")
++
++
++@lru_cache(maxsize=1)
++def _settings() -> tuple[bool, frozenset[str], bool]:
++    enabled = os.environ.get("PTTS_NORMALIZE", "true").strip().lower() in _TRUE
++    rules = parse_rules(os.environ.get("PTTS_REWRITES", "default"))
++    spell = os.environ.get("PTTS_SPELL_DIGITS", "false").strip().lower() in _TRUE
++    return enabled, rules, spell
++
++
++def normalize_for_tts(text: str, language_code: str) -> str:
++    """Normalize `text` for the Pocket TTS language `language_code` ("de", "en", ...).
++
++    Controlled by environment variables:
++      PTTS_NORMALIZE     true (default) / false
++      PTTS_REWRITES      default (default), all, none, or a list such as
++                               "numbers,currency,dashed-digits,emails,urls,times"
++      PTTS_SPELL_DIGITS  false (default). true: afterwards also spell out the digits that
++                               are still left (needs normalize_de.py next to this file).
++    Languages the rules do not cover (Italian) are returned unchanged.
++    """
++    enabled, rules, spell = _settings()
++    lang = language_code.strip().lower()
++    if not enabled or lang not in LANGS:
++        return text
++    if lang == "de":
++        # The Rust rules do not know these symbols, and its character pass drops a "%" before a
++        # period, comma or parenthesis ("87%." would read "87."), so say them in words first.
++        text = _DE_SYMBOL_RE.sub(lambda m: " " + _DE_SYMBOLS[m.group(1)], text)
++    out = normalize_text(text, lang, rules)
++    if lang == "de" and "times" in rules:
++        # The German time rule writes "8 Uhr 20" and keeps a trailing "Uhr" of the input, which
++        # would read "8 Uhr 20 Uhr".
++        out = re.sub(r"\b(\d+ Uhr(?: \d+)?) Uhr\b", r"\1", out)
++    if spell and lang == "de":
++        from .normalize_de import normalize_de
++
++        out = normalize_de(out)
++    return out

@@ -23,6 +23,7 @@ from pocket_tts.models.tts_model import TTSModel, export_model_state
 from pocket_tts.utils.config import CONFIGS_DIR
 
 from pocket_tts_wyoming.config import Settings
+from pocket_tts_wyoming.text_rewrites import normalize_for_tts
 from pocket_tts_wyoming.voices import VoiceError, VoiceInfo, VoiceRegistry
 
 _LOGGER = logging.getLogger(__name__)
@@ -356,6 +357,9 @@ class TtsEngine:
         return self._silence(self.settings.trailing_silence_ms)
 
     def prepare_text(self, text: str) -> str:
+        # Numbers, prices, URLs and similar are rewritten into speakable text first
+        # (PTTS_NORMALIZE / PTTS_REWRITES, see text_rewrites.py).
+        text = normalize_for_tts(text, self.settings.language_tag.split("-")[0])
         cleaned = " ".join(text.strip().split())
         punctuation = self.settings.auto_punctuation
         if cleaned and punctuation and cleaned[-1] not in punctuation:
