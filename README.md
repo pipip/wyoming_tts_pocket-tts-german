@@ -30,6 +30,10 @@ Built for TrueNAS SCALE, but it is a plain container: anything that runs Docker 
 | 🖥️ **Web UI** | Try voices, clone new ones, switch models — everything applies to Home Assistant immediately |
 | 🔒 **Fully local** | Weights are downloaded once, then nothing leaves your network |
 
+Added Features in this Repo:
+- Normalizer for all languages
+- Special German normalizer
+
 <div align="center">
 
 **Ports:** `10200` Wyoming (Home Assistant) · `8080` Web UI
@@ -184,6 +188,10 @@ being overridden at startup; delete `settings.json` to go back to the environmen
 | `PTTS_QUANTIZE` | `false` | int8 weights: about half the RAM, ~20–25 % faster, no audible loss |
 | `PTTS_WORKERS` | `1` | Parallel model instances (~0.5 GB RAM, ~2 cores each) |
 | `PTTS_TORCH_THREADS` | `0` | 0 keeps the pocket-tts default of one thread; more rarely helps |
+| `POCKET_TTS_NORMALIZE` | `true` | Hauptschalter. Bei false geht der Text unverändert ans Modell. |
+| `POCKET_TTS_NORMALIZER` | `safe` |Nur für Deutsch. Wählt das Profil (siehe unten). Erlaubt sind safe, plain und rewrites, alles andere bricht den Start mit einem Fehler ab. |
+| `POCKET_TTS_REWRITES` | `default` | Regelsatz der generischen Wort-Regeln: default, all, none oder eine Liste wie numbers,currency,times. Gilt für alle Sprachen außer Deutsch im Modus safe oder plain. |
+| `POCKET_TTS_SPELL_ALL` | `true` | Nur für Deutsch. Schreibt nach dem Normalizer alle noch übrigen Ziffern aus (IPs, Versionen, Telefonnummern, IDs, "007"). Bei false bleiben diese technischen Tokens unverändert. |
 
 ### Speech
 

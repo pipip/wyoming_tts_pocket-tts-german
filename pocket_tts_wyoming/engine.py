@@ -19,6 +19,12 @@ from queue import Queue
 from typing import AsyncIterator, Any
 
 import torch
+try:
+    import torch.backends.nnpack as _nnpack
+    _nnpack.set_flags(False)
+except Exception:  # ältere PyTorch-Version ohne diese Funktion
+    pass
+
 from pocket_tts.models.tts_model import TTSModel, export_model_state
 from pocket_tts.utils.config import CONFIGS_DIR
 

@@ -866,45 +866,51 @@ def normalize_text(text: str, lang: str, rules: frozenset[str] = DEFAULT) -> str
 
 _TRUE = ("1", "true", "yes", "on")
 
-_DE_SYMBOLS = {"°C": "Grad Celsius", "°F": "Grad Fahrenheit", "°": "Grad", "%": "Prozent",
-               "€": "Euro"}
-_DE_SYMBOL_RE = re.compile(r"(?<=\d)\s?(°C|°F|°|%|€)(?!\w)")
 
 
 @lru_cache(maxsize=1)
-def _settings() -> tuple[bool, frozenset[str], bool]:
-    enabled = os.environ.get("PTTS_NORMALIZE", "true").strip().lower() in _TRUE
-    rules = parse_rules(os.environ.get("PTTS_REWRITES", "default"))
-    spell = os.environ.get("PTTS_SPELL_DIGITS", "false").strip().lower() in _TRUE
-    return enabled, rules, spell
+def _settings() -> tuple[bool, str, frozenset[str], bool]:
+    enabled = os.environ.get("POCKET_TTS_NORMALIZE", "true").strip().lower() in _TRUE
+    mode = os.environ.get("POCKET_TTS_NORMALIZER", "safe").strip().lower()
+    if mode not in ("safe", "plain", "rewrites"):
+        raise ValueError("POCKET_TTS_NORMALIZER must be safe, plain or rewrites")
+    rules = parse_rules(os.environ.get("POCKET_TTS_REWRITES", "default"))
+    spell_all = os.environ.get("POCKET_TTS_SPELL_ALL", "true").strip().lower() in _TRUE
+    return enabled, mode, rules, spell_all
 
 
 def normalize_for_tts(text: str, language_code: str) -> str:
     """Normalize `text` for the Pocket TTS language `language_code` ("de", "en", ...).
 
-    Controlled by environment variables:
-      PTTS_NORMALIZE     true (default) / false
-      PTTS_REWRITES      default (default), all, none, or a list such as
-                               "numbers,currency,dashed-digits,emails,urls,times"
-      PTTS_SPELL_DIGITS  false (default). true: afterwards also spell out the digits that
-                               are still left (needs normalize_de.py next to this file).
-    Languages the rules do not cover (Italian) are returned unchanged.
+    German (the default profile) uses the project's own German normalizer, which spells out all
+    numbers, units, times, dates, euro amounts and a few abbreviations and leaves technical
+    tokens alone; afterwards the character pass cleans quotes, emoji and so on. Other languages
+    use the generic rewrite rules.
+
+    Environment variables:
+      POCKET_TTS_NORMALIZE   true (default) / false
+      POCKET_TTS_NORMALIZER  safe (default), plain or rewrites. German only: "safe" and "plain"
+                             are the German normalizer with / without euro, abbreviation and
+                             month rules; "rewrites" forces the generic rules for German too.
+      POCKET_TTS_REWRITES    default (default), all, none, or a list of rule names; used for
+                             every language except German in safe/plain mode.
+      POCKET_TTS_SPELL_ALL   true (default): in German, spell out every number that is still
+                             left afterwards (IPs, versions, phone numbers, ids, "007").
     """
-    enabled, rules, spell = _settings()
+    enabled, mode, rules, spell_all = _settings()
     lang = language_code.strip().lower()
     if not enabled or lang not in LANGS:
         return text
     if lang == "de":
-        # The Rust rules do not know these symbols, and its character pass drops a "%" before a
-        # period, comma or parenthesis ("87%." would read "87."), so say them in words first.
-        text = _DE_SYMBOL_RE.sub(lambda m: " " + _DE_SYMBOLS[m.group(1)], text)
-    out = normalize_text(text, lang, rules)
-    if lang == "de" and "times" in rules:
-        # The German time rule writes "8 Uhr 20" and keeps a trailing "Uhr" of the input, which
-        # would read "8 Uhr 20 Uhr".
-        out = re.sub(r"\b(\d+ Uhr(?: \d+)?) Uhr\b", r"\1", out)
-    if spell and lang == "de":
-        from .normalize_de import normalize_de
+        from . import german_normalizer
 
-        out = normalize_de(out)
-    return out
+        if mode == "safe":
+            text = german_normalizer.normalize_safe(text)
+        elif mode == "plain":
+            text = german_normalizer.normalize(text)
+        else:
+            text = normalize_text(text, "de", rules)
+        if spell_all:
+            text = german_normalizer.spell_remaining_numbers(text)
+        return normalize_text(text, "de", NONE)
+    return normalize_text(text, lang, rules)
