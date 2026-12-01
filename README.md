@@ -4,7 +4,7 @@
 
 **Fast, private, CPU-only text-to-speech with voice cloning — in one container.**
 
-[![Docker Image](https://img.shields.io/badge/ghcr.io-pocket--tts--wyoming-2496ED?logo=docker&logoColor=white)](https://github.com/bejak1999/pocket-tts-wyoming/pkgs/container/pocket-tts-wyoming)
+[![Docker Image](https://img.shields.io/badge/ghcr.io-pocket--tts--wyoming-2496ED?logo=docker&logoColor=white)](https://github.com/pipip/wyoming_tts_pocket-tts-german/pkgs/container/wyoming_tts_pocket-tts-german)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Wyoming-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/integrations/wyoming/)
 [![Platform](https://img.shields.io/badge/platform-linux%2Famd64-lightgrey)](https://github.com/bejak1999/pocket-tts-wyoming/pkgs/container/pocket-tts-wyoming)
@@ -19,7 +19,7 @@ model small enough to run on a NAS CPU in real time. This project wraps it into 
 Docker container that speaks **Wyoming**, so Home Assistant can use it as its voice — plus a
 web UI to clone voices and tune the model without touching a config file.
 
-Built for TrueNAS SCALE, but it is a plain container: anything that runs Docker will do.
+Built for old CPUs (e.g. without AVX2 support), but it is a plain container: anything that runs Docker will do.
 
 | | |
 |---|---|
@@ -34,18 +34,11 @@ Added Features in this Repo:
 - Normalizer for all languages
 - Special German normalizer
 
-<div align="center">
-
-**Ports:** `10200` Wyoming (Home Assistant) · `8080` Web UI
-
-</div>
-
 ---
 
 ## 📋 Table of contents
 
 - [Requirements](#-requirements)
-- [Quick start on TrueNAS SCALE](#-quick-start-on-truenas-scale-2510)
 - [Quick start with Docker Compose](#-quick-start-with-docker-compose)
 - [Connecting Home Assistant](#-connecting-home-assistant)
 - [Voice cloning](#-voice-cloning)
@@ -72,41 +65,35 @@ Added Features in this Repo:
 
 ---
 
-## 🚀 Quick start on TrueNAS SCALE 25.10
-
-**1. Create a dataset** for the app data, e.g. `/mnt/<pool>/apps/pocket-tts`. It stores the
-model weights, your cloned voices and the settings.
-
-**2. Install the app:** *Apps → Discover Apps → Custom App → ⋮ → Install via YAML*, then paste
-[`truenas/pocket-tts.yaml`](truenas/pocket-tts.yaml) and adjust the dataset path.
-
-> [!IMPORTANT]
-> TrueNAS 25.10 requires a `services:` key in custom app YAML — the provided file has it.
-> Also make sure ports `8080` and `10200` are free on your NAS; a port that is already taken
-> is the most common reason the app refuses to start.
-
-**3. Open the web UI** at `http://<truenas-ip>:8080`. The first start downloads the model,
-which takes a few minutes — the header shows what it is doing.
-
----
-
 ## 🐳 Quick start with Docker Compose
 
 ```yaml
-services:
-  pocket-tts:
-    image: ghcr.io/bejak1999/pocket-tts-wyoming:latest
-    container_name: pocket-tts
-    restart: unless-stopped
+  wyoming-tts-pockettts:
+    image: ghcr.io/pipip/wyoming_tts_pocket-tts-german:latest
+    container_name: Wyomimg-TTS-PocketTTS
     ports:
-      - "10200:10200"
-      - "8080:8080"
-    environment:
-      PTTS_LANGUAGE: german
-      PTTS_LANGUAGE_TAG: de-DE
-      HF_TOKEN: ""          # only needed for voice cloning
+      - "10201:10200"
+      #- "8080:8080"
     volumes:
-      - ./data:/data
+      - $PWD/data_pocket-tts:/data
+    environment:
+      PTTS_LANGUAGE: "german"
+      PTTS_LANGUAGE_TAG: "de-DE"
+      PTTS_QUANTIZE: true
+      PTTS_WORKERS: 1
+      PTTS_BUILTIN_VOICES: "cosette,eve,mary,charles,michael"
+      PTTS_PRELOAD_VOICES: "mary"
+      PTTS_VOLUME: 1.0
+      PTTS_LEADING_SILENCE_MS: 150
+      PTTS_TRAILING_SILENCE_MS: 350
+      HF_TOKEN: ""          # only needed for voice cloning
+      POCKET_TTS_NORMALIZE: true
+      POCKET_TTS_NORMALIZER: "safe"
+      POCKET_TTS_REWRITES: "all"
+      POCKET_TTS_SPELL_DIGITS: true
+    restart: unless-stopped
+    logging:
+      driver: journald
 ```
 
 ```bash
@@ -291,20 +278,6 @@ credentials to pull it.
 ---
 
 ## 🩺 Troubleshooting
-
-<details>
-<summary><b>The app will not start (TrueNAS: “Failed 'up' action”)</b></summary>
-
-Almost always a **port that is already in use** or a **dataset path that does not exist**.
-Check the log and the ports:
-
-```bash
-sudo tail -n 60 /var/log/app_lifecycle.log
-sudo ss -tlnp | grep -E ':8080|:10200'
-```
-
-To move the web UI, change the left-hand side only: `"8081:8080"`.
-</details>
 
 <details>
 <summary><b>The UI keeps saying “loading model”</b></summary>
