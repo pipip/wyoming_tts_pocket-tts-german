@@ -182,7 +182,11 @@ class Settings:
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(asdict(self), indent=2, ensure_ascii=False), encoding="utf-8")
+        # Only persist what differs from the environment, so that untouched
+        # settings keep following their PTTS_* variables after a restart.
+        defaults = asdict(type(self)())
+        data = {k: v for k, v in asdict(self).items() if v != defaults[k]}
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
         tmp.replace(path)
 
     def as_dict(self) -> dict[str, Any]:

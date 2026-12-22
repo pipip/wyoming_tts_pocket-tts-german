@@ -39,7 +39,7 @@ async def async_main() -> None:
 
     runtime.ensure_dirs()
     settings = Settings.load(runtime.settings_path)
-    settings.save(runtime.settings_path)  # materialise defaults for the user to see
+    settings.save(runtime.settings_path)  # only values that differ from the environment
 
     registry = VoiceRegistry(runtime.voices_dir)
     engine = TtsEngine(settings, registry)
